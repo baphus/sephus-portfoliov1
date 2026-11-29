@@ -1,5 +1,6 @@
 import About from '@/components/about';
 import FeaturedProjects from '@/components/featured-projects';
+import ExperienceSummary from '@/components/experience-summary';
 import Hero from '@/components/hero';
 import JsonLd from '@/components/json-ld';
 import SectionWrapper from '@/components/section-wrapper';
@@ -23,6 +24,9 @@ export default function Home() {
       <JsonLd data={profileSchema} />
       <Hero />
       <FeaturedProjects />
+      <SectionWrapper id="experience">
+        <ExperienceSummary />
+      </SectionWrapper>
       <SectionWrapper id="about">
         <About />
       </SectionWrapper>
