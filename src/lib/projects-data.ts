@@ -85,6 +85,56 @@ const image = (id: string) => imageData.projects.find((p) => p.id === id);
  */
 export const projects: Project[] = [
   {
+    id: 'ethn-courts',
+    title: 'ETHN Courts — Pickleball Booking & Court Management',
+    monogram: 'EC',
+    category: 'client',
+    categoryLabel: 'Client work',
+    featured: true,
+    description:
+      'A live client booking system built to replace spreadsheet-based court management, with customer reservations, a staff calendar, and finance tracking. Launched November 29, 2026, with ongoing customer support.',
+    image: '/portfolio/ethn-courts/home-desktop.png',
+    tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS', 'Vercel'],
+    link: 'https://ethncourts.vercel.app',
+    linkKind: 'demo',
+    detail: {
+      overview:
+        'ETHN Courts needed a pickleball booking and court management system in place of manual spreadsheets, including finance tracking that was missing from the previous workflow. I worked with a partner project manager, interviewed the client, and translated their business rules into customer booking and staff management workflows. Customers can check court availability and track reservations; staff can review bookings, manage schedules and court rates, and track recorded receipts, sales, and expenses. The client and customers actively use the site for bookings, and I continue to provide customer support after launch.',
+      role: 'Sole developer, working with a partner project manager — October 2026–present. Client interviews, requirements gathering, development, and ongoing customer support.',
+      facts: [
+        { label: 'Launched', value: 'November 29, 2026' },
+        { label: 'Previous workflow', value: 'Manual spreadsheet booking management' },
+        { label: 'Status', value: 'Active client and customer booking use; ongoing support' },
+        { label: 'Screenshots', value: 'Public pages captured on mobile; private dashboard details redacted' },
+      ],
+      shots: {
+        desktop: [
+          { src: '/portfolio/ethn-courts/dashboard.webp', caption: 'Staff dashboard — booking review and reporting; private financial figures redacted' },
+          { src: '/portfolio/ethn-courts/calendar.webp', caption: 'Daily court calendar — customer identities redacted' },
+          { src: '/portfolio/ethn-courts/bookings-grid.webp', caption: 'Booking management — customer details, tracking codes, and totals redacted' },
+          { src: '/portfolio/ethn-courts/court-setup.webp', caption: 'Court setup — weekly operating windows and hourly rates' },
+          { src: '/portfolio/ethn-courts/finance.webp', caption: 'Finance — receipts, sales, and expenses; private financial data redacted' },
+          { src: '/portfolio/ethn-courts/activity-log.webp', caption: 'Activity log — booking workflow history with identities redacted' },
+          { src: '/portfolio/ethn-courts/schedule.webp', caption: 'Upcoming schedule — customer identities redacted' },
+          { src: '/portfolio/ethn-courts/bookings-table.webp', caption: 'Booking table — customer details, tracking codes, and totals redacted' },
+        ],
+        fullPage: [],
+        mobile: [
+          { src: '/portfolio/ethn-courts/home-mobile.png', caption: 'Public landing page' },
+          { src: '/portfolio/ethn-courts/booking-mobile.png', caption: 'Court availability and time selection' },
+          { src: '/portfolio/ethn-courts/tracking-mobile.png', caption: 'Reservation tracking' },
+        ],
+      },
+      lessons: [
+        { skill: 'Client requirements', note: 'Interviewed the client and gathered the booking rules and management requirements with a partner project manager.' },
+        { skill: 'Court operations', note: 'Translated operating hours, per-window rates, and booking availability into customer and staff workflows.' },
+        { skill: 'Finance visibility', note: 'Brought recorded booking receipts, other sales, expenses, and spreadsheet exports into the staff workflow.' },
+        { skill: 'Post-launch support', note: 'Continue to support the client after the November 29 launch.' },
+      ],
+      todos: [],
+    },
+  },
+  {
     id: 'ckgrounds',
     title: 'CKGrounds Pickleball Booking System',
     monogram: 'CG',
@@ -145,7 +195,7 @@ export const projects: Project[] = [
     monogram: 'TA',
     category: 'hackathon',
     categoryLabel: 'Hackathon',
-    featured: true,
+    featured: false,
     description:
       'My first hackathon project, built with Team “HAHAHA” for Can You HackIT: The IBPAP Challenge (Cebu). Tul means bridge in Bisaya: the prototype helps Filipino students find scholarships they qualify for, check requirements and deadlines, and get AI explanations grounded in verified sources. It supports guidance in Bisaya, Tagalog and English.',
     image: image('tulai')?.url,
