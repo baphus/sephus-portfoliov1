@@ -22,12 +22,11 @@ export default function Hero() {
   }, [fadeInControls]);
 
   const workingWith = [
-    'Laravel & PostgreSQL',
     'Next.js & React',
     'TypeScript',
-    'Inertia.js',
-    'Prisma ORM',
-    'Docker',
+    'PostgreSQL & SQL',
+    'Supabase',
+    'Laravel & Inertia.js',
   ];
 
   // Unified transition settings to match SectionWrapper
@@ -55,7 +54,7 @@ export default function Hero() {
             >
               <p className="inline-flex w-fit items-center gap-2 rounded-control border border-aqua-hairline/40 bg-white/70 px-3 py-1.5 text-[12px] font-bold text-foreground shadow-sm dark:bg-black/30">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]" />
-                Freelance Software Developer — CKGrounds
+                Freelance Software Developer — Client Systems
               </p>
             </motion.div>
 
@@ -93,12 +92,12 @@ export default function Hero() {
                 initial="hidden"
                 animate={fadeInControls}
               >
-                I work across the whole stack: gathering requirements, designing the database,
-                building the backend and the interface, then deploying it. I led a team of four
-                on OWBAP, an inter-agency case management system for the Department of Migrant
-                Workers, and I&apos;m currently building CKGrounds, a live court booking system,
-                while finishing a BS in Information Systems at Cebu Technological
-                University.
+                I turn business requirements into working web applications—from database design
+                and backend logic to the interface, deployment, and ongoing support. I built
+                ETHN Courts with a partner project manager, replacing spreadsheet-based booking
+                management with customer reservations, staff scheduling, and finance tracking.
+                I also led a four-person team on OWBAP while studying Information Systems at
+                Cebu Technological University.
               </motion.p>
             </div>
 

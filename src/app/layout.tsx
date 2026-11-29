@@ -84,7 +84,7 @@ const identitySchema = [
       '@type': 'CollegeOrUniversity',
       name: 'Cebu Technological University',
     },
-    knowsAbout: ['Laravel', 'Next.js', 'React', 'TypeScript', 'PostgreSQL', 'Systems analysis'],
+    knowsAbout: ['Laravel', 'Next.js', 'React', 'TypeScript', 'PostgreSQL', 'SQL', 'Supabase', 'Systems analysis', 'Database transactions', 'Automated testing'],
     sameAs: [
       'https://github.com/baphus',
       'https://www.linkedin.com/in/josephus-kim-sarsonas-1b5191260/',

@@ -27,7 +27,7 @@ function ProjectWindow({ project }: { project: Project }) {
               src={project.image}
               alt={project.title}
               fill
-              priority={project.id === 'tulai'}
+              priority={project.id === 'ethn-courts'}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover"
               data-ai-hint={project.hint}

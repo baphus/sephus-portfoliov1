@@ -4,7 +4,7 @@ export const SITE_URL = 'https://sephus.tech';
 export const SITE_NAME = 'Josephus Kim Sarsonas';
 export const DEFAULT_TITLE = `${SITE_NAME} | Full-Stack Software Engineer in Cebu`;
 export const DEFAULT_DESCRIPTION =
-  'Josephus Kim Sarsonas is a full-stack software engineer and systems analyst in Cebu, Philippines, building with Laravel, Next.js, React and PostgreSQL.';
+  'Josephus Kim Sarsonas is a full-stack software engineer in Cebu, building client systems with Next.js, Laravel, TypeScript and PostgreSQL—from requirements to launch and support.';
 
 const socialImage = {
   url: '/opengraph-image',

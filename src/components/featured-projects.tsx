@@ -7,11 +7,11 @@ import { ArrowRight, Eye } from 'lucide-react';
 import AquaWindow from '@/components/ui/aqua-window';
 import { projectPath, projects } from '@/lib/projects-data';
 
-const featuredProjectIds = ['ckgrounds', 'owbap', 'letreview'] as const;
+const featuredProjectIds = ['ethn-courts', 'owbap', 'letreview'] as const;
 
 const cardCopy: Record<(typeof featuredProjectIds)[number], string> = {
-  ckgrounds:
-    'A live pickleball court booking and management system with QR status tracking, built freelance with Next.js and PostgreSQL.',
+  'ethn-courts':
+    'A live client booking system replacing spreadsheets with court reservations, staff scheduling, and finance tracking. Built with Next.js and PostgreSQL, with ongoing support.',
   owbap:
     'An inter-agency case management system for distressed OFW cases, led and architected with a four-person team.',
   letreview:

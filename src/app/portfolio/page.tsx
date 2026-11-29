@@ -4,7 +4,7 @@ import SectionWrapper from '@/components/section-wrapper';
 import { createPageMetadata } from '@/lib/seo';
 
 const description =
-  'Full-stack development projects by Josephus Kim Sarsonas, including Laravel, Next.js, React and PostgreSQL systems for public service and education.';
+  'Full-stack projects by Josephus Kim Sarsonas, including ETHN Courts client booking software and systems for public service and education, built with Next.js, Laravel and PostgreSQL.';
 
 export const metadata = createPageMetadata({
   title: 'Full-Stack Development Projects',

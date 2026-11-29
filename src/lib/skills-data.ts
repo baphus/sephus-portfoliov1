@@ -2,8 +2,8 @@
  * Single source for the skills list.
  *
  * This array was previously duplicated verbatim in skills.tsx and
- * tech-marquee.tsx, so the two could drift apart. Everything here is on the
- * résumé; nothing is here that isn't.
+ * tech-marquee.tsx, so the two could drift apart. Entries are grounded in the résumé
+ * and implementation evidence from the projects shown here.
  */
 
 export type SkillCategory = 'practice' | 'language' | 'frontend' | 'backend' | 'data' | 'tools';
@@ -23,7 +23,7 @@ export const skills: Skill[] = [
     title: 'System Analysis & Design',
     category: 'practice',
     description:
-      'Turning business processes into a system design. I did this as systems analyst on OWBAP.',
+      'Client interviews and business-rule mapping for ETHN Courts, alongside systems analysis on OWBAP.',
     featured: true,
   },
   {
@@ -37,13 +37,13 @@ export const skills: Skill[] = [
     title: 'SDLC',
     category: 'practice',
     description:
-      'Requirements gathering through to deployment and maintenance, which is the shape of my work at Edufied.',
+      'Requirements through deployment and maintenance at Edufied; client delivery, launch, and ongoing support for ETHN Courts.',
     featured: true,
   },
   {
     title: 'RESTful APIs',
     category: 'practice',
-    description: 'Designing and consuming REST endpoints across Laravel and Express backends.',
+    description: 'Designing and consuming HTTP APIs with Laravel, Express, and Next.js route handlers, including booking and staff workflows.',
     featured: true,
   },
   {
@@ -52,6 +52,24 @@ export const skills: Skill[] = [
     description:
       'Email OTP, TOTP multi-factor, role-based access control, row-level security, audit logging and rate limiting.',
     featured: true,
+  },
+
+  {
+    title: 'Database Transactions & Concurrency',
+    category: 'practice',
+    description: 'SQL transactions, row locks, and idempotency keys for booking holds and retry-safe operations on ETHN Courts.',
+    featured: true,
+  },
+  {
+    title: 'Automated Testing',
+    category: 'practice',
+    description: 'Node.js tests and disposable PostgreSQL integration-test infrastructure for ETHN booking and staff workflows.',
+    featured: true,
+  },
+  {
+    title: 'Reporting & Data Interfaces',
+    category: 'practice',
+    description: 'Booking tables, calendar views, finance charts, and XLSX exports using TanStack Table, Recharts, and spreadsheet generation on ETHN Courts.',
   },
 
   // Languages
@@ -87,14 +105,14 @@ export const skills: Skill[] = [
     title: 'React',
     category: 'frontend',
     slug: 'react',
-    description: 'Components and hooks. The front end of OWBAP, Normalite EDGE and LETReview.',
+    description: 'Components and hooks for customer booking, staff dashboards, and the interfaces of ETHN Courts, OWBAP, Normalite EDGE, and LETReview.',
     featured: true,
   },
   {
     title: 'Next.js',
     category: 'frontend',
     slug: 'nextdotjs',
-    description: 'App Router, server components and server actions.',
+    description: 'App Router, server components, and route handlers for full-stack client systems, including ETHN Courts.',
     featured: true,
   },
   {
@@ -118,10 +136,10 @@ export const skills: Skill[] = [
     featured: true,
   },
   {
-    title: 'ShadCN/UI & Radix',
+    title: 'UI Component Libraries',
     category: 'frontend',
     slug: 'radixui',
-    description: 'Accessible primitives I build interface components on top of.',
+    description: 'Interfaces built with shadcn/ui and Radix across projects, and Base UI primitives on ETHN Courts.',
   },
 
   // Backend
@@ -161,10 +179,21 @@ export const skills: Skill[] = [
 
   // Data
   {
+    title: 'SQL',
+    category: 'data',
+    description: 'Parameterized PostgreSQL queries, transactional workflows, reporting queries, and SQL-first migrations on ETHN Courts.',
+    featured: true,
+  },
+  {
+    title: 'Drizzle Kit',
+    category: 'data',
+    description: 'Migration tooling for the SQL-first ETHN schema history; active booking services use node-postgres rather than a Drizzle ORM data layer.',
+  },
+  {
     title: 'PostgreSQL',
     category: 'data',
     slug: 'postgresql',
-    description: 'My default database. Schema design, constraints and row-level security.',
+    description: 'Relational schema design, constraints, row-level security, and direct SQL booking transactions on ETHN Courts.',
     featured: true,
   },
   {
@@ -184,7 +213,7 @@ export const skills: Skill[] = [
     title: 'Supabase',
     category: 'data',
     slug: 'supabase',
-    description: 'Managed Postgres with row-level security. Behind OEC Verify.',
+    description: 'Managed PostgreSQL and row-level security on OEC Verify; authentication and private file storage on ETHN Courts.',
     featured: true,
   },
   {
@@ -201,6 +230,17 @@ export const skills: Skill[] = [
   },
 
   // Tools
+  {
+    title: 'Zod',
+    category: 'tools',
+    slug: 'zod',
+    description: 'Runtime input validation for forms and API boundaries, including ETHN booking requests.',
+  },
+  {
+    title: 'Nodemailer',
+    category: 'tools',
+    description: 'Email transport and opt-in notification delivery workflows on ETHN Courts.',
+  },
   {
     title: 'Git',
     category: 'tools',
@@ -296,7 +336,7 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'all',
     label: 'All',
-    note: 'Everything on my résumé, grouped by where it sits in a project.',
+    note: 'Tools and practices supported by my résumé and project work, grouped by where they fit.',
   },
   {
     id: 'practice',
@@ -316,12 +356,12 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'backend',
     label: 'Backend',
-    note: 'Laravel for the larger systems, Express when a thin API is enough.',
+    note: 'Laravel, Express, and Next.js route handlers for application logic, APIs, and access control.',
   },
   {
     id: 'data',
     label: 'Data',
-    note: 'Postgres by preference, with Prisma or Eloquent on top. Firebase where realtime mattered more than relations.',
+    note: 'PostgreSQL with direct SQL transactions on ETHN Courts; Prisma and Eloquent on other projects. Supabase for auth and storage, Firebase for realtime applications.',
   },
   {
     id: 'tools',

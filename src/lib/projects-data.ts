@@ -94,18 +94,21 @@ export const projects: Project[] = [
     description:
       'A live client booking system built to replace spreadsheet-based court management, with customer reservations, a staff calendar, and finance tracking. Launched November 29, 2026, with ongoing customer support.',
     image: '/portfolio/ethn-courts/home-desktop.png',
-    tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS', 'Vercel'],
+    tech: ['Next.js', 'React', 'TypeScript', 'PostgreSQL', 'SQL', 'Supabase', 'Tailwind CSS', 'Base UI', 'Vercel'],
     link: 'https://ethncourts.vercel.app',
     linkKind: 'demo',
     detail: {
       overview:
-        'ETHN Courts needed a pickleball booking and court management system in place of manual spreadsheets, including finance tracking that was missing from the previous workflow. I worked with a partner project manager, interviewed the client, and translated their business rules into customer booking and staff management workflows. Customers can check court availability and track reservations; staff can review bookings, manage schedules and court rates, and track recorded receipts, sales, and expenses. The client and customers actively use the site for bookings, and I continue to provide customer support after launch.',
+        'ETHN Courts needed a pickleball booking and court management system in place of manual spreadsheets, including finance tracking that was missing from the previous workflow. I worked with a partner project manager, interviewed the client, and translated their business rules into customer booking and staff management workflows. Customers can check court availability and track reservations; staff can review bookings, manage schedules and court rates, and track recorded receipts, sales, and expenses. The client and customers actively use the site for bookings, and I continue to provide customer support after launch. The application uses Next.js, React, and TypeScript with PostgreSQL accessed through node-postgres. Supabase handles authentication and private file storage. Booking services use SQL transactions, row locks, and idempotency keys; staff review payment proof rather than relying on an automated payment gateway.',
       role: 'Sole developer, working with a partner project manager — October 2026–present. Client interviews, requirements gathering, development, and ongoing customer support.',
       facts: [
         { label: 'Launched', value: 'November 29, 2026' },
         { label: 'Previous workflow', value: 'Manual spreadsheet booking management' },
         { label: 'Status', value: 'Active client and customer booking use; ongoing support' },
         { label: 'Screenshots', value: 'Public pages captured on mobile; private dashboard details redacted' },
+        { label: 'Database approach', value: 'Direct PostgreSQL queries and transactions; SQL-first migrations managed with Drizzle Kit' },
+        { label: 'Staff interface', value: 'Base UI components, TanStack Table, Recharts, and XLSX exports' },
+        { label: 'Verification tooling', value: 'Node.js test runner and disposable PostgreSQL integration tests' },
       ],
       shots: {
         desktop: [
@@ -129,6 +132,9 @@ export const projects: Project[] = [
         { skill: 'Client requirements', note: 'Interviewed the client and gathered the booking rules and management requirements with a partner project manager.' },
         { skill: 'Court operations', note: 'Translated operating hours, per-window rates, and booking availability into customer and staff workflows.' },
         { skill: 'Finance visibility', note: 'Brought recorded booking receipts, other sales, expenses, and spreadsheet exports into the staff workflow.' },
+        { skill: 'Transactional backend logic', note: 'Used parameterized SQL, row locks, and idempotency keys for booking holds and retry-safe checkout operations.' },
+        { skill: 'Access control & private files', note: 'Integrated Supabase authentication and private storage with server-side staff authorization.' },
+        { skill: 'Testing & migrations', note: 'Used Node.js tests, disposable PostgreSQL integration-test infrastructure, and SQL-first migration history.' },
         { skill: 'Post-launch support', note: 'Continue to support the client after the November 29 launch.' },
       ],
       todos: [],

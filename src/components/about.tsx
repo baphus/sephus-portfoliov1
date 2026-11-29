@@ -127,9 +127,10 @@ export default function About() {
                     a full-stack software engineer and Information Systems student based in Cebu.
                   </p>
                   <p>
-                    Most of my projects start with listening: how people work today, where they
-                    lose time, and what would make the next step clearer. I care about the finished
-                    experience as much as the work behind it.
+                    For ETHN Courts, I interviewed the client and translated their booking rules
+                    into customer and staff workflows, working with a partner project manager.
+                    After the November 29 launch, my work continued with customer support—not
+                    just handing over the site.
                   </p>
                 </div>
 
@@ -149,7 +150,7 @@ export default function About() {
                       aria-hidden="true"
                     />
                     <span className="leading-relaxed text-muted-foreground">
-                      Freelance Software Developer at CKGrounds
+                      Freelance developer — ETHN Courts & CKGrounds
                     </span>
                   </div>
                 </div>

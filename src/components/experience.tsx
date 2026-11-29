@@ -10,10 +10,23 @@ import Link from 'next/link';
 const RESUME_LINK = '/resume.pdf';
 
 /**
- * Two entries: freelance work and a prior traineeship. The projects that used to
+ * Client engagements and a prior traineeship. The projects that used to
  * sit here with job-shaped titles live on the Projects page, which is where they belong.
  */
 const roles = [
+  {
+    title: 'Freelance Software Developer',
+    company: 'ETHN Courts',
+    location: 'Remote',
+    period: 'Oct 2026 – Present',
+    badge: 'Current',
+    work: [
+      'Sole developer working with a partner project manager; interviewed the client and gathered booking rules and management requirements.',
+      'Replaced spreadsheet-based booking management with customer reservations, staff scheduling, and finance tracking.',
+      'Built with Next.js, TypeScript, PostgreSQL, and Supabase, including transactional booking workflows and private file storage.',
+      'Launched November 29, 2026; continue to provide customer support.',
+    ],
+  },
   {
     title: 'Freelance Software Developer',
     company: 'CKGrounds',
@@ -61,7 +74,7 @@ export default function Experience() {
 
             <div className="space-y-5 border-t border-aqua-hairline/25 pt-6">
               {roles.map((role, i) => (
-                <div key={role.title} className="space-y-4">
+                <div key={`${role.company}-${role.title}`} className="space-y-4">
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="font-headline text-2xl font-bold text-foreground">
                       {role.title}
