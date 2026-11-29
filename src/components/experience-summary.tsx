@@ -32,22 +32,25 @@ export default function ExperienceSummary() {
         Professional Experience
       </h2>
       <AquaWindow title="Experience at a glance">
-        <ul className="divide-y divide-aqua-hairline/25 px-6 md:px-8">
+        <ol className="px-6 py-8 md:px-8" aria-label="Professional experience, most recent first">
           {highlights.map((item) => (
-            <li key={item.company} className="py-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-8">
-              <div>
-                <h3 className="font-headline text-lg font-bold text-foreground">
-                  {item.role}
-                </h3>
-                <p className="mt-1 text-sm font-bold text-aqua-blue">{item.company}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{item.period}</p>
+            <li key={item.company} className="relative ml-1 border-l-2 border-aqua-hairline/40 pb-8 pl-6 last:border-transparent last:pb-0 md:pl-8">
+              <span aria-hidden="true" className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-background bg-aqua-blue" />
+              <div className="md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                <p className="text-sm leading-6 text-muted-foreground">{item.period}</p>
+                <div>
+                  <h3 className="mt-1 font-headline text-lg font-bold text-foreground md:mt-0">
+                    {item.role}
+                  </h3>
+                  <p className="mt-1 text-sm font-bold text-aqua-blue">{item.company}</p>
+                  <p className="mt-3 max-w-[70ch] text-[15px] leading-relaxed text-muted-foreground">
+                    {item.summary}
+                  </p>
+                </div>
               </div>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground md:mt-0">
-                {item.summary}
-              </p>
             </li>
           ))}
-        </ul>
+        </ol>
         <div className="flex flex-wrap gap-3 border-t border-aqua-hairline/25 p-6 md:px-8">
           <Link href="/about" className="btn-aqua btn-aqua-primary inline-flex min-h-11 items-center justify-center px-5 text-sm font-bold">
             View full experience
