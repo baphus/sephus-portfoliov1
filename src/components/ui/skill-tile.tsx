@@ -11,6 +11,7 @@ const GROUP_LABEL: Record<Skill['category'], string> = {
   backend: 'Backend',
   data: 'Data',
   tools: 'Tools',
+  ai: 'AI',
 };
 
 /**

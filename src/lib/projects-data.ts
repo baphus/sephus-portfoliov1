@@ -100,7 +100,7 @@ export const projects: Project[] = [
     detail: {
       overview:
         'ETHN Courts needed a pickleball booking and court management system in place of manual spreadsheets, including finance tracking that was missing from the previous workflow. I worked with a partner project manager, interviewed the client, and translated their business rules into customer booking and staff management workflows. Customers can check court availability and track reservations; staff can review bookings, manage schedules and court rates, and track recorded receipts, sales, and expenses. The client and customers actively use the site for bookings, and I continue to provide customer support after launch. The application uses Next.js, React, and TypeScript with PostgreSQL accessed through node-postgres. Supabase handles authentication and private file storage. Booking services use SQL transactions, row locks, and idempotency keys; staff review payment proof rather than relying on an automated payment gateway.',
-      role: 'Sole developer, working with a partner project manager — October 2026–present. Client interviews, requirements gathering, development, and ongoing customer support.',
+      role: 'Sole developer, working with a partner project manager — November 2026–December 2026. Client interviews, requirements gathering, development, and ongoing customer support.',
       facts: [
         { label: 'Launched', value: 'November 29, 2026' },
         { label: 'Previous workflow', value: 'Manual spreadsheet booking management' },
@@ -157,7 +157,7 @@ export const projects: Project[] = [
     detail: {
       overview:
         'CKGrounds Pickleball Booking System: a booking and management system for pickleball courts with email notifications and admin tools for rentals/courts/bookings. QR code scanning to booking status tracker.',
-      role: 'Freelance Software Developer — sole developer, Oct 2026–Present',
+      role: 'Freelance Software Developer — sole developer, Oct 2026–Nov 2026',
       shots: {
         desktop: [
           { src: '/portfolio/ckgrounds/ckgrounds.png' },
@@ -310,15 +310,15 @@ export const projects: Project[] = [
     categoryLabel: 'Capstone',
     featured: true,
     description:
-      "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. I led a team of four as lead developer, team leader and systems analyst: I designed the architecture, analysed the core business processes, and built the case tracking and referral workflows. Authentication was the hard part, so it got email OTP, TOTP multi-factor, role-based access control, audit logging and rate limiting. I also wrote the technical documentation covering architecture, API contracts, deployment and CI/CD.",
+      "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. I led a team of four as lead developer, team leader and systems analyst: I designed the architecture, analysed the core business processes, and built the case tracking and referral workflows. Authentication was the hard part, so it got email OTP, TOTP multi-factor, role-based access control, audit logging and rate limiting. I also wrote the technical documentation covering architecture, API contracts, deployment and CI/CD. The system spans 21 modules, is covered by 276 automated tests with CI and security checks, and runs in Docker containers on AWS Lightsail.",
     image: image('bayanihan')?.url,
     hint: image('bayanihan')?.hint,
-    tech: ['Laravel 13', 'React', 'Inertia.js', 'PostgreSQL', 'Redis', 'S3'],
+    tech: ['Laravel 13', 'React', 'Inertia.js', 'PostgreSQL', 'Redis', 'S3', 'Cloudflare R2', 'Docker', 'AWS'],
     link: 'https://dmw7.owbap.app/',
     linkKind: 'demo',
     detail: {
       overview:
-        "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. Case tracking and referral workflows are centralised across multiple government agencies, so a case raised in one office is visible and actionable in another instead of being re-filed. Laravel 13 and React are wired together through Inertia.js, with PostgreSQL behind it, Redis for caching and queues, and S3-compatible object storage for case file attachments.",
+        "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. Case tracking and referral workflows are centralised across multiple government agencies, so a case raised in one office is visible and actionable in another instead of being re-filed. Laravel 13 and React are wired together through Inertia.js, with PostgreSQL behind it, Redis for caching and queues, and S3-compatible object storage (Cloudflare R2) for case file attachments. It ships as Docker containers on AWS Lightsail, with 276 automated tests and CI/security checks across its 21 modules.",
       role: 'Capstone lead developer, team leader and systems analyst, for a team of four. I designed the system architecture and analysed the core business processes, then authored the technical documentation covering architecture, API contracts, deployment and CI/CD.',
       shots: {
         desktop: [{ src: '/portfolio/owbap/bayanihan.png' }],
@@ -346,6 +346,16 @@ export const projects: Project[] = [
         {
           skill: 'Technical documentation',
           note: 'Writing the architecture, API contract, deployment and CI/CD docs forced decisions I had been leaving implicit.',
+        },
+      ],
+      resources: [
+        {
+          kind: 'video',
+          title: 'OWBAP explainer video',
+          description:
+            'An explainer video on how the One Window Bayanihan Assistance Program brings distressed OFW cases and the agencies handling them into one system.',
+          href: '/portfolio/owbap/owbap-explainer.m4v',
+          preview: '/portfolio/owbap/bayanihan.png',
         },
       ],
       todos: [
@@ -406,7 +416,7 @@ export const projects: Project[] = [
     categoryLabel: 'Client work',
     featured: true,
     description:
-      "A reviewer system for Cebu Normal University's BLEPT department. Admin / student / reviewer roles. Students get mock exams, flashcards, score analytics and scheduling; staff get exam import and export, including Excel template upload for automated batch upload of flashcard + mock-exam resources. Gamified student features (daily streaks, achievements) keep engagement high. I translated the department's requirements into the workflows the system runs on.",
+      "A reviewer system for Cebu Normal University's BLEPT department. Admin / student / reviewer roles. Students get mock exams, flashcards, score analytics and scheduling; staff get exam import and export, including Excel template upload for automated batch upload of flashcard + mock-exam resources. Gamified student features (daily streaks, achievements) keep engagement high. I translated the department's requirements into the workflows the system runs on. The API uses JWT security and rate limits, the app keeps offline storage, and 157 automated tests cover it.",
     image: image('normalite')?.url,
     hint: image('normalite')?.hint,
     tech: ['React', 'TypeScript', 'Node.js', 'Express', 'Prisma ORM', 'PostgreSQL'],

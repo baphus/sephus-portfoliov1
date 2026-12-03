@@ -5,14 +5,14 @@ const highlights = [
   {
     role: 'Freelance Software Developer',
     company: 'ETHN Courts',
-    period: 'Oct 2026 – Present',
+    period: 'Nov 2026 – Dec 2026',
     summary:
       'Owned development from client requirements to launch, replacing spreadsheet-based booking management with reservations, staff scheduling, and finance tracking.',
   },
   {
     role: 'Freelance Software Developer',
     company: 'CKGrounds',
-    period: 'Oct 2026 – Present',
+    period: 'Oct 2026 – Nov 2026',
     summary:
       'Built a court booking system with admin tools, email notifications, and QR-based booking status tracking.',
   },

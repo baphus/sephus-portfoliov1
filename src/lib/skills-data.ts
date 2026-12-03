@@ -6,7 +6,7 @@
  * and implementation evidence from the projects shown here.
  */
 
-export type SkillCategory = 'practice' | 'language' | 'frontend' | 'backend' | 'data' | 'tools';
+export type SkillCategory = 'practice' | 'language' | 'frontend' | 'backend' | 'data' | 'tools' | 'ai';
 
 export interface Skill {
   title: string;
@@ -291,6 +291,56 @@ export const skills: Skill[] = [
     slug: 'xampp',
     description: 'Local PHP and MySQL environments.',
   },
+  {
+    title: 'GCP',
+    category: 'tools',
+    slug: 'googlecloud',
+    description: 'Google Cloud Platform, part of my cloud toolkit alongside AWS.',
+  },
+  {
+    title: 'CI/CD',
+    category: 'tools',
+    description: 'Automated test and security-check pipelines, as set up on OWBAP.',
+  },
+  {
+    title: 'Playwright',
+    category: 'tools',
+    slug: 'playwright',
+    description: 'Browser-level end-to-end testing.',
+  },
+
+  // AI
+  {
+    title: 'Agentic AI',
+    category: 'ai',
+    description: 'Building with AI coding agents using specs and focused prompts, the subject of my AWS Student Builder Group session on Kiro.',
+    featured: true,
+  },
+  {
+    title: 'Claude Code',
+    category: 'ai',
+    description: 'AI coding agent I build with.',
+  },
+  {
+    title: 'Codex',
+    category: 'ai',
+    description: 'AI coding agent I build with.',
+  },
+  {
+    title: 'Kiro',
+    category: 'ai',
+    description: 'Spec-driven AI IDE, and the topic of “Better Specs, More Focused Prompts with Kiro”, which I hosted on November 28, 2026.',
+  },
+  {
+    title: 'OpenCode',
+    category: 'ai',
+    description: 'AI coding agent I build with.',
+  },
+  {
+    title: 'DeepSeek',
+    category: 'ai',
+    description: 'AI model I use for coding and reasoning tasks.',
+  },
 ];
 
 /**
@@ -367,6 +417,11 @@ export const skillGroups: SkillGroup[] = [
     id: 'tools',
     label: 'Tools',
     note: 'Version control, containers, storage and the platforms these projects are deployed on.',
+  },
+  {
+    id: 'ai',
+    label: 'AI',
+    note: 'The AI coding agents and models I build with, and the spec-first habits that keep them useful.',
   },
 ];
 
