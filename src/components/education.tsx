@@ -10,7 +10,7 @@ import eduLogos from '@/app/lib/placeholder-images.json';
 
 const logo = (id: string) => eduLogos.education.find((entry) => entry.id === id);
 
-const education = [
+export const education = [
   {
     institution: 'Cebu Technological University',
     degree: 'BS Information Systems',

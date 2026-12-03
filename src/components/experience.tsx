@@ -13,7 +13,7 @@ const RESUME_LINK = '/resume.pdf';
  * Client engagements and a prior traineeship. The projects that used to
  * sit here with job-shaped titles live on the Projects page, which is where they belong.
  */
-const roles = [
+export const roles = [
   {
     title: 'Freelance Software Developer',
     company: 'ETHN Courts',

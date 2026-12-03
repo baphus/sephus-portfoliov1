@@ -18,12 +18,42 @@ import { useToast } from '@/hooks/use-toast';
 const FIELD_CLASS =
   'aqua-field rounded-control border-aqua-hairline/40 bg-white focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-black/25';
 
-const formSchema = z.object({
+export const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   subject: z.string().min(5, { message: 'Subject must be at least 5 characters.' }),
   message: z.string().min(10, { message: 'Message must be at least 10 characters.' }),
 });
+
+/** Shared with the desktop Mail window. */
+export const channels = [
+  {
+    label: 'Email',
+    value: 'sarsonasjosephuskim@gmail.com',
+    icon: <Mail className="h-4 w-4" />,
+    href: 'mailto:sarsonasjosephuskim@gmail.com',
+  },
+  {
+    label: 'Phone',
+    value: '(+63) 991 863 0201',
+    icon: <Phone className="h-4 w-4" />,
+    href: 'tel:+639918630201',
+  },
+  {
+    label: 'GitHub',
+    value: '@baphus',
+    icon: <Github className="h-4 w-4" />,
+    href: 'https://github.com/baphus',
+    external: true,
+  },
+  {
+    label: 'LinkedIn',
+    value: 'josephus-kim-sarsonas',
+    icon: <Linkedin className="h-4 w-4" />,
+    href: 'https://www.linkedin.com/in/josephus-kim-sarsonas-1b5191260/',
+    external: true,
+  },
+];
 
 export default function Contact() {
   const [isPending, startTransition] = useTransition();
@@ -52,35 +82,6 @@ export default function Contact() {
       }
     });
   }
-
-  const channels = [
-    {
-      label: 'Email',
-      value: 'sarsonasjosephuskim@gmail.com',
-      icon: <Mail className="h-4 w-4" />,
-      href: 'mailto:sarsonasjosephuskim@gmail.com',
-    },
-    {
-      label: 'Phone',
-      value: '(+63) 991 863 0201',
-      icon: <Phone className="h-4 w-4" />,
-      href: 'tel:+639918630201',
-    },
-    {
-      label: 'GitHub',
-      value: '@baphus',
-      icon: <Github className="h-4 w-4" />,
-      href: 'https://github.com/baphus',
-      external: true,
-    },
-    {
-      label: 'LinkedIn',
-      value: 'josephus-kim-sarsonas',
-      icon: <Linkedin className="h-4 w-4" />,
-      href: 'https://www.linkedin.com/in/josephus-kim-sarsonas-1b5191260/',
-      external: true,
-    },
-  ];
 
   return (
     <div className="container mx-auto max-w-5xl px-4 md:px-6">

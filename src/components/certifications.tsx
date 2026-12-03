@@ -6,7 +6,7 @@ import AquaWindow from '@/components/ui/aqua-window';
 import { AquaList, AquaRow } from '@/components/ui/aqua-list';
 
 /** Straight off the résumé, newest first. */
-const certifications = [
+export const certifications = [
   { name: '4-Hour Infosession on Software Development and Design Thinking', issuer: 'DICT', date: 'November 2026' },
   { name: 'AWS Student Community Day Participant', issuer: 'Amazon Web Services', date: 'September 2026' },
   { name: 'IBPAP Can You HackIT Hackathon', issuer: 'IBPAP', date: 'August 2026' },
