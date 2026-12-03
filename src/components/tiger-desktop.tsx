@@ -75,7 +75,7 @@ function readPrefs(): StoredPrefs {
 
 export default function TigerDesktop() {
   const [mounted, setMounted] = useState(false);
-  const [booting, setBooting] = useState(true);
+  const [boot, setBoot] = useState<'boot' | 'welcome' | null>('boot'); // startup screen, then the welcome panel, once per session
   const [now, setNow] = useState<Date | null>(null);
   const [wins, setWins] = useState<WinId[]>(['about']); // stacking order, topmost last
   const [minimized, setMinimized] = useState<WinId[]>([]);
@@ -111,10 +111,15 @@ export default function TigerDesktop() {
     setWidgets(readWidgets());
     try { const closed = JSON.parse(localStorage.getItem('sephus-stickies-closed') ?? '[]'); if (Array.isArray(closed)) setClosedNotes(closed.filter((x) => typeof x === 'string')); } catch { /* ignore a corrupt value */ }
     const clock = window.setInterval(() => setNow(new Date()), 30_000);
-    const seen = sessionStorage.getItem('sephus-booted');
-    const timer = window.setTimeout(() => { setBooting(false); sessionStorage.setItem('sephus-booted', 'true'); }, seen ? 0 : 1100);
-    return () => { window.clearTimeout(timer); window.clearInterval(clock); };
+    if (sessionStorage.getItem('sephus-booted')) setBoot(null);
+    return () => window.clearInterval(clock);
   }, []);
+  useEffect(() => {
+    if (!boot) return;
+    const timer = window.setTimeout(() => (boot === 'boot' && animationsEnabled ? setBoot('welcome') : finishBoot()), boot === 'boot' ? 1100 : 1600);
+    return () => window.clearTimeout(timer);
+  }, [boot, animationsEnabled]);
+  function finishBoot() { setBoot(null); sessionStorage.setItem('sephus-booted', 'true'); }
   useEffect(() => { if (mounted) localStorage.setItem('sephus-desktop-prefs', JSON.stringify(stored)); }, [mounted, stored]);
   useEffect(() => { if (mounted) localStorage.setItem('sephus-stickies-closed', JSON.stringify(closedNotes)); }, [mounted, closedNotes]);
   useEffect(() => { if (mounted) saveWidgets(widgets); }, [mounted, widgets]);
@@ -169,6 +174,7 @@ export default function TigerDesktop() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!matchMedia(DESKTOP_QUERY).matches) return;
+      if (boot) { if (['Enter', 'Escape', ' '].includes(event.key)) { event.preventDefault(); finishBoot(); } return; }
       if (pendingDiscard) { if (event.key === 'Escape') setPendingDiscard(null); return; }
       const key = event.key.toLowerCase();
       const mod = event.metaKey || event.ctrlKey;
@@ -386,12 +392,23 @@ export default function TigerDesktop() {
     </nav>
 
 
-    <AnimatePresence>{booting && <motion.div className="tiger-boot" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-      <Image src="/logo.svg" alt="Josephus logo" width={96} height={96} priority />
-      <strong>Josephus Portfolio</strong>
-      <span className="tiger-boot-bar"><motion.span initial={{ width: '6%' }} animate={{ width: '100%' }} transition={{ duration: 0.95, ease: 'easeInOut' }} /></span>
-      <p>Starting up…</p>
-    </motion.div>}</AnimatePresence>
+    <AnimatePresence>
+      {boot === 'boot' && <motion.div key="boot" className="tiger-boot" onPointerDown={finishBoot} initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+        <Image src="/logo.svg" alt="Josephus logo" width={96} height={96} priority />
+        <strong>Josephus Portfolio</strong>
+        <span className="tiger-boot-bar"><motion.span initial={{ width: '6%' }} animate={{ width: '100%' }} transition={{ duration: 0.95, ease: 'easeInOut' }} /></span>
+        <p>Starting up…</p>
+      </motion.div>}
+      {boot === 'welcome' && <motion.div key="welcome" className="tiger-welcome" onPointerDown={finishBoot} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+        <motion.div className="tiger-welcome-panel" role="status" initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>
+          <Image src="/logo.svg" alt="" width={64} height={64} />
+          <h1>Welcome to Josephus&apos;s Portfolio</h1>
+          <p>Full-Stack Software Engineer · Cebu</p>
+          <span className="tiger-boot-bar"><motion.span initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 1.4, ease: 'easeInOut' }} /></span>
+          <small>Click or press Enter to skip</small>
+        </motion.div>
+      </motion.div>}
+    </AnimatePresence>
   </section>;
 }
 
