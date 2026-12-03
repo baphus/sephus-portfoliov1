@@ -104,7 +104,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased flex flex-col min-h-screen bg-background">
         <JsonLd data={identitySchema} />
-        <Providers attribute="class" defaultTheme="dark" enableSystem={false}>
+        <Providers attribute="class" defaultTheme="light" enableSystem={false}>
           <MenuBar />
           <main className="flex-1 pt-7">{children}</main>
           <Footer />

@@ -4,7 +4,8 @@ import Image from 'next/image';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'framer-motion';
-import { LayoutGrid, List, Minus, Plus, Search, X } from 'lucide-react';
+import { LayoutGrid, List, Minus, Moon, Plus, Search, Sun, X } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useSitePreferences } from '@/components/site-preferences';
 import { currentRoles } from '@/components/about';
 import { ProjectDetailContent } from '@/components/project-detail-dialog';
@@ -94,13 +95,16 @@ export default function TigerDesktop() {
   const focusItem = useRef<'first' | 'last' | null>(null);
   const menubar = useRef<HTMLDivElement>(null);
   const { animationsEnabled, setAnimationsEnabled, dockMagnificationEnabled, setDockMagnificationEnabled } = useSitePreferences();
+  const { resolvedTheme, setTheme } = useTheme(); // shared with the standalone pages' theme toggle
+  const dark = mounted && resolvedTheme === 'dark';
 
   const shown = wins.filter((id) => !minimized.includes(id));
   const active = shown[shown.length - 1] ?? null;
-  const prefs: Prefs = { ...stored, animationsEnabled, dockMagnificationEnabled };
+  const prefs: Prefs = { ...stored, animationsEnabled, dockMagnificationEnabled, theme: dark ? 'dark' : 'light' };
   function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     if (key === 'animationsEnabled') setAnimationsEnabled(value as boolean);
     else if (key === 'dockMagnificationEnabled') setDockMagnificationEnabled(value as boolean);
+    else if (key === 'theme') setTheme(value as string);
     else setStored((all) => ({ ...all, [key]: value }));
   }
 
@@ -216,6 +220,7 @@ export default function TigerDesktop() {
       'separator' as const,
       { label: 'Stickies', checked: stored.stickies, action: () => setPref('stickies', !stored.stickies) },
       { label: 'Restore Closed Stickies', disabled: closedNotes.length === 0, action: restoreStickies },
+      { label: 'Dark Mode', checked: dark, action: () => setTheme(dark ? 'light' : 'dark') },
       { label: 'Animations', checked: animationsEnabled, action: () => setAnimationsEnabled(!animationsEnabled) },
       { label: 'Dock Magnification', checked: dockMagnificationEnabled, action: () => setDockMagnificationEnabled(!dockMagnificationEnabled) },
       'separator',
@@ -333,6 +338,9 @@ export default function TigerDesktop() {
         </div>)}
       </div>
       <span className="tiger-menu-spacer" />
+      <button className="tiger-menu-extra" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => { setMenu(null); setTheme(dark ? 'light' : 'dark'); }}>
+        {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+      </button>
       <time dateTime={now?.toISOString()}>{now ? now.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</time>
       <button className="tiger-spotlight-button" aria-label="Spotlight search" aria-expanded={spotlight} onClick={() => { setMenu(null); setSpotlight((open) => !open); }}><Search aria-hidden="true" /></button>
       {spotlight && <Spotlight apps={apps.map(({ id, title }) => ({ id, title }))} onPick={pickSearch} onClose={() => setSpotlight(false)} />}

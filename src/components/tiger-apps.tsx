@@ -457,7 +457,7 @@ export const allWallpapers = wallpaperCollections.flatMap((c) => c.items);
 
 export type Prefs = {
   wallpaper: string; appearance: 'blue' | 'graphite'; dockSize: number; doubleClickMinimize: boolean;
-  animationsEnabled: boolean; dockMagnificationEnabled: boolean; stickies: boolean;
+  animationsEnabled: boolean; dockMagnificationEnabled: boolean; stickies: boolean; theme: 'light' | 'dark';
 };
 export function SettingsApp({ prefs, setPref, resetLayout, closedStickies, restoreStickies }: {
   prefs: Prefs; setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void; resetLayout: () => void; closedStickies: number; restoreStickies: () => void;
@@ -493,6 +493,9 @@ export function SettingsApp({ prefs, setPref, resetLayout, closedStickies, resto
       <label className="tiger-pref-row"><span>Magnification:</span><input type="checkbox" checked={prefs.dockMagnificationEnabled} onChange={(e) => setPref('dockMagnificationEnabled', e.target.checked)} /><small>Enlarge icons under the pointer</small></label>
     </div>}
     {pane === 'appearance' && <div className="tiger-pref-form">
+      <label className="tiger-pref-row"><span>Mode:</span>
+        <select value={prefs.theme} onChange={(e) => setPref('theme', e.target.value as Prefs['theme'])}><option value="light">Light</option><option value="dark">Dark</option></select>
+        <small>Also applies to the rest of the site</small></label>
       <label className="tiger-pref-row"><span>Appearance:</span>
         <select value={prefs.appearance} onChange={(e) => setPref('appearance', e.target.value as Prefs['appearance'])}><option value="blue">Blue</option><option value="graphite">Graphite</option></select>
         <small>For the overall look of buttons, menus and windows</small></label>

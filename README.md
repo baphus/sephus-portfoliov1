@@ -1,75 +1,63 @@
 # Josephus Sarsonas Portfolio
 
-Personal portfolio website for Josephus Sarsonas. It presents professional experience, technical skills, education, and selected software projects.
-
-## Live Website
-
-[https://sephus.tech](https://sephus.tech)
+## Description
+Personal portfolio website for Josephus Sarsonas. It presents professional experience, technical skills, education, community roles, and selected software projects with in-page case studies. On wide screens with a mouse, the home page becomes an interactive Mac OS X Tiger-style desktop with windows, a Dock, Spotlight search, and widgets. Phones and tablets get the standard page.
 
 ## Technologies Used
-
 - **Framework:** Next.js 15 with React 18 and TypeScript
 - **Styling:** Tailwind CSS and shadcn/ui
 - **Animations:** Framer Motion
 - **Forms and validation:** React Hook Form and Zod
+- **Email:** Nodemailer (Gmail SMTP)
 - **Icons:** Lucide React
-- **AI integrations:** Genkit and Google AI
+- **Hosting:** Vercel
 
 ## Setup Instructions
-
 ### Prerequisites
-
 - Node.js 18 or later
 - npm
 
 ### Run locally
-
-1. Clone repository:
-
+1. Clone the repository:
    ```bash
    git clone https://github.com/baphus/sephus-portfoliov1.git
    cd sephus-portfoliov1
    ```
-
 2. Install dependencies:
-
    ```bash
    npm install
    ```
-
-3. Start development server:
-
+3. Start the development server:
    ```bash
    npm run dev
    ```
+4. Open [http://localhost:9002](http://localhost:9002) in a browser.
 
-4. Open [http://localhost:9002](http://localhost:9002) in browser.
+### Environment variables (optional)
+Create an ignored `.env.local` file for local testing, or add the variables in Vercel under **Settings → Environment Variables**. Do not commit credentials.
 
-### Contact form email
+```text
+# Contact form (use a Gmail App Password)
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
 
-The contact form uses Nodemailer and Gmail SMTP. It sends mail to `sarsonasjosephuskim@gmail.com`; replies go to the visitor through the email's `Reply-To` header.
+# Spotify "now playing"
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=
+SPOTIFY_REFRESH_TOKEN=
+```
 
-1. Enable 2-Step Verification on the Gmail account, then create a Gmail App Password for Mail.
-2. In Vercel, open the project at **Settings → Environment Variables** and add these variables for **Production** (add them to Preview and Development too if those deployments should send mail):
+The site runs without these. The contact form won't send mail, and the Spotify widget shows nothing playing.
 
-   ```text
-   GMAIL_USER=sarsonasjosephuskim@gmail.com
-   GMAIL_APP_PASSWORD=<16-character Gmail app password>
-   ```
-
-3. Redeploy after saving variables. Do not commit credentials to `.env*` files; they are ignored deliberately.
-
-For local testing, set the same values in an ignored `.env.local`, then run `npm run dev`.
-
-## Available Commands
-
+### Other commands
 ```bash
-npm run dev       # Start development server on port 9002
 npm run build     # Create production build
 npm run start     # Start production server
 npm run typecheck # Check TypeScript types
 ```
 
-## Screenshots
+## Live Website
+[https://sephus.tech](https://sephus.tech)
 
+## Screenshots
 ![Portfolio resume preview](public/resume-preview.png)
