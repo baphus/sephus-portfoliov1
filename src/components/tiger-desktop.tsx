@@ -13,6 +13,7 @@ import {
   allWallpapers, EducationApp, ExperienceApp, GalleryApp, ICON, MailApp, ProfileApp, ResumeApp, SelectTable, SettingsApp,
   SkillsApp, Spotlight, StatusSlot, Sticky, stickyNotes, ToolbarSlot, type Prefs, type SpotlightTarget,
 } from '@/components/tiger-apps';
+import { defaultWidget, DesktopWidgets, readWidgets, saveWidgets, WIDGETS, type PlacedWidget } from '@/components/tiger-widgets';
 
 const DESKTOP_QUERY = '(min-width: 1024px) and (pointer: fine)';
 const apps = [
@@ -83,6 +84,7 @@ export default function TigerDesktop() {
   const [closedNotes, setClosedNotes] = useState<string[]>([]);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [spotlight, setSpotlight] = useState(false);
+  const [widgets, setWidgets] = useState<PlacedWidget[]>([]);
   const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
   const [finder, setFinder] = useState<Finder>({ filter: 'all', query: '', view: 'icon', selected: null });
   const [picks, setPicks] = useState<{ role?: string; skill?: string; edu?: string }>({});
@@ -106,6 +108,7 @@ export default function TigerDesktop() {
     setMounted(true);
     setNow(new Date());
     setStored(readPrefs());
+    setWidgets(readWidgets());
     try { const closed = JSON.parse(localStorage.getItem('sephus-stickies-closed') ?? '[]'); if (Array.isArray(closed)) setClosedNotes(closed.filter((x) => typeof x === 'string')); } catch { /* ignore a corrupt value */ }
     const clock = window.setInterval(() => setNow(new Date()), 30_000);
     const seen = sessionStorage.getItem('sephus-booted');
@@ -114,6 +117,7 @@ export default function TigerDesktop() {
   }, []);
   useEffect(() => { if (mounted) localStorage.setItem('sephus-desktop-prefs', JSON.stringify(stored)); }, [mounted, stored]);
   useEffect(() => { if (mounted) localStorage.setItem('sephus-stickies-closed', JSON.stringify(closedNotes)); }, [mounted, closedNotes]);
+  useEffect(() => { if (mounted) saveWidgets(widgets); }, [mounted, widgets]);
 
   const launch = useCallback((id: WinId) => {
     setMinimized((all) => { if (all.includes(id)) restored.current.add(id); return all.filter((item) => item !== id); });
@@ -175,7 +179,7 @@ export default function TigerDesktop() {
       else if (event.key === 'Escape' && !menu && !spotlight) {
         const target = event.target as HTMLElement | null;
         // Escape inside a field or a nested modal belongs to that control.
-        if (!target?.closest?.('input, textarea, select, [aria-modal="true"]')) close(active);
+        if (!target?.closest?.('input, textarea, select, [aria-modal="true"], .tiger-widget')) close(active);
       }
     };
     addEventListener('keydown', onKey);
@@ -201,6 +205,9 @@ export default function TigerDesktop() {
       { label: 'Projects as Icons', checked: finder.view === 'icon', action: () => showProjects('icon') },
       { label: 'Projects as List', checked: finder.view === 'list', action: () => showProjects('list') },
       'separator',
+      ...WIDGETS.map((w) => { const on = widgets.some((p) => p.id === w.id); return { label: `${w.label} Widget`, checked: on,
+        action: () => setWidgets((all) => (on ? all.filter((p) => p.id !== w.id) : [...all, defaultWidget(w.id)])) }; }),
+      'separator' as const,
       { label: 'Stickies', checked: stored.stickies, action: () => setPref('stickies', !stored.stickies) },
       { label: 'Restore Closed Stickies', disabled: closedNotes.length === 0, action: restoreStickies },
       { label: 'Animations', checked: animationsEnabled, action: () => setAnimationsEnabled(!animationsEnabled) },
@@ -328,6 +335,8 @@ export default function TigerDesktop() {
     {mounted && stored.stickies && <AnimatePresence>
       {stickyNotes.filter((note) => !closedNotes.includes(note.id)).map((note) => <Sticky key={note.id} note={note} onClose={() => setClosedNotes((all) => [...all, note.id])} />)}
     </AnimatePresence>}
+
+    {mounted && <DesktopWidgets widgets={widgets} onChange={setWidgets} />}
 
     <div className="tiger-icons" role="group" aria-label="Desktop icons">
       {desktopIcons.map((id) => { const app = info(id); return <button key={id} className={`tiger-desktop-icon ${selectedIcon === id ? 'selected' : ''}`}
