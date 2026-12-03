@@ -453,7 +453,7 @@
     font-weight: bold;
     font-size: 0.9rem;
     letter-spacing: 0.01em;
-    cursor: pointer;
+    cursor: var(--mac-hand);
     overflow: hidden;
     outline: none;
     transition: filter 0.14s ease, transform 0.07s ease, box-shadow 0.14s ease;
@@ -555,7 +555,7 @@
   .btn-aqua:disabled,
   .btn-aqua[aria-disabled='true'] {
     filter: saturate(0.25) brightness(1.04);
-    cursor: default;
+    cursor: var(--mac-arrow);
   }
 
   /* Aqua text field: recessed, with the blue focus glow. */
@@ -725,7 +725,7 @@
      light really does close the window — everywhere else the lights stay
      decorative and aria-hidden. */
   .aqua-light-button {
-    cursor: pointer;
+    cursor: var(--mac-hand);
     outline: none;
     transition: filter 0.12s ease, box-shadow 0.12s ease;
   }
@@ -1363,3 +1363,23 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Mac OS X cursors and no text-selection highlight, site-wide.
+   Form fields stay selectable so typing, copying and correcting still work.
+   --------------------------------------------------------------------------- */
+:root {
+  --mac-arrow: url('/cursors/arrow.svg') 4 2, default;
+  --mac-hand: url('/cursors/hand.svg') 9 3, pointer;
+  --mac-text: url('/cursors/ibeam.svg') 12 12, text;
+  --mac-resize: url('/cursors/resize-nwse.svg') 12 12, nwse-resize;
+}
+html { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; }
+*, ::before, ::after { cursor: var(--mac-arrow); }
+:where(a[href], button, [role='button'], summary, select, label[for], .cursor-pointer):not(:disabled, [aria-disabled='true']) { cursor: var(--mac-hand); }
+.cursor-default { cursor: var(--mac-arrow); }
+/* Tiger used the arrow for every control on the desktop. */
+.tiger-desktop :is(a, button, label, select, summary, [role], .cursor-pointer) { cursor: var(--mac-arrow); }
+:root :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file']), textarea, [contenteditable='true']) { cursor: var(--mac-text); }
+.cursor-not-allowed, :disabled { cursor: not-allowed; }
