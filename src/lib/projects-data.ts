@@ -726,6 +726,15 @@ export const projects: Project[] = [
   },
 ];
 
+/** Shared by the standalone Projects page and the desktop Projects sidebar. */
+export const projectFilters: { id: string; label: string; match: (project: Project) => boolean }[] = [
+  { id: 'featured', label: 'Featured', match: (p) => p.featured },
+  { id: 'all', label: 'All', match: () => true },
+  { id: 'built-for', label: 'Built for others', match: (p) => p.category === 'capstone' || p.category === 'client' },
+  { id: 'personal', label: 'Independent', match: (p) => p.category === 'personal' },
+  { id: 'hackathon', label: 'Hackathons', match: (p) => p.category === 'hackathon' },
+  { id: 'coursework', label: 'Coursework', match: (p) => p.category === 'coursework' },
+];
 /** A project only offers "Learn more" when there is more to show. */
 export function hasDetail(project: Project): boolean {
   if (!project.detail) return false;

@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import AquaWindow from '@/components/ui/aqua-window';
 import AquaSegmentedControl from '@/components/ui/aqua-segmented-control';
-import { ArrowUpRight, Github, Lock, Maximize2 } from 'lucide-react';
-import { hasDetail, projectPath, projects, type Project } from '@/lib/projects-data';
+import { ArrowUpRight, Github, Lock, Maximize2, Search } from 'lucide-react';
+import { hasDetail, projectFilters, projects, type Project } from '@/lib/projects-data';
+import ProjectDetailDialog from '@/components/project-detail-dialog';
 
-function ProjectWindow({ project }: { project: Project }) {
+function ProjectWindow({ project, onOpenDetail }: { project: Project; onOpenDetail: (project: Project) => void }) {
   const canExpand = hasDetail(project);
 
   return (
@@ -63,16 +64,11 @@ function ProjectWindow({ project }: { project: Project }) {
 
             <div className="space-y-2">
               {canExpand && (
-                <Button
-                  asChild
-                  className="btn-aqua btn-aqua-primary h-10 w-full"
-                >
-                  <Link href={projectPath(project)}>
-                    <span className="flex items-center gap-2">
-                      Read case study
-                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </Link>
+                <Button type="button" onClick={() => onOpenDetail(project)} className="btn-aqua btn-aqua-primary h-10 w-full">
+                  <span className="flex items-center gap-2">
+                    Read case study
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
                 </Button>
               )}
 
@@ -112,59 +108,35 @@ function ProjectWindow({ project }: { project: Project }) {
 
 export default function Portfolio() {
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   const segments = useMemo(
-    () => [
-      { id: 'featured', label: 'Featured', count: projects.filter((p) => p.featured).length },
-      { id: 'all', label: 'All', count: projects.length },
-      {
-        id: 'built-for',
-        label: 'Built for others',
-        count: projects.filter((p) => p.category === 'capstone' || p.category === 'client').length,
-      },
-      {
-        id: 'personal',
-        label: 'Independent',
-        count: projects.filter((p) => p.category === 'personal').length,
-      },
-      {
-        id: 'hackathon',
-        label: 'Hackathons',
-        count: projects.filter((p) => p.category === 'hackathon').length,
-      },
-      {
-        id: 'coursework',
-        label: 'Coursework',
-        count: projects.filter((p) => p.category === 'coursework').length,
-      },
-    ],
+    () => projectFilters.map(({ id, label, match }) => ({ id, label, count: projects.filter(match).length })),
     []
   );
 
   const visible = useMemo(() => {
-    switch (filter) {
-      case 'all':
-        return projects;
-      case 'built-for':
-        return projects.filter((p) => p.category === 'capstone' || p.category === 'client');
-      case 'personal':
-        return projects.filter((p) => p.category === 'personal');
-      case 'hackathon':
-        return projects.filter((p) => p.category === 'hackathon');
-      case 'coursework':
-        return projects.filter((p) => p.category === 'coursework');
-      default:
-        return projects.filter((p) => p.featured);
-    }
-  }, [filter]);
+    const filtered = projects.filter(projectFilters.find((item) => item.id === filter)?.match ?? (() => true));
+
+    const term = query.trim().toLowerCase();
+    return term
+      ? filtered.filter((project) =>
+          [project.title, project.description, project.categoryLabel, ...project.tech]
+            .join(' ')
+            .toLowerCase()
+            .includes(term)
+        )
+      : filtered;
+  }, [filter, query]);
 
   return (
     <div className="container mx-auto px-4 md:px-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 10, scale: 0.99 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         className="mb-8"
       >
         <AquaWindow title="Projects">
@@ -182,6 +154,18 @@ export default function Portfolio() {
               onValueChange={setFilter}
               label="Filter projects"
             />
+            <label className="aqua-quick-search flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <span className="sr-only">Quick search projects</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+                placeholder="Quick search projects"
+                type="search"
+              />
+              <span className="hidden text-[10px] font-bold text-muted-foreground sm:inline">{visible.length} shown</span>
+            </label>
           </div>
         </AquaWindow>
       </motion.div>
@@ -195,18 +179,31 @@ export default function Portfolio() {
             <motion.div
               layout
               key={project.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="h-full"
             >
-              <ProjectWindow project={project} />
+              <ProjectWindow project={project} onOpenDetail={setSelectedProject} />
             </motion.div>
           ))}
+          {visible.length === 0 && (
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="aqua-empty-state md:col-span-2 lg:col-span-3"
+            >
+              No project matches “{query.trim()}”.
+            </motion.p>
+          )}
         </AnimatePresence>
       </motion.div>
-
+      <ProjectDetailDialog
+        project={selectedProject}
+        open={selectedProject !== null}
+        onOpenChange={(open) => { if (!open) setSelectedProject(null); }}
+      />
     </div>
   );
 }
