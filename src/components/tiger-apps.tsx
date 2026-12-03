@@ -1,0 +1,522 @@
+"use client";
+// Native-style portfolio apps for the desktop. Content comes from the same data the
+// standalone pages use, so the desktop never says anything the site does not.
+import Image from 'next/image';
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type * as z from 'zod';
+import { motion, useDragControls } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Loader2, Monitor, PanelBottom, Palette, Search, Send } from 'lucide-react';
+import { bio, communityRoles, currentRoles, interests, principles } from '@/components/about';
+import { roles } from '@/components/experience';
+import { education } from '@/components/education';
+import { certifications } from '@/components/certifications';
+import { channels, formSchema } from '@/components/contact';
+import { submitContactForm } from '@/lib/actions';
+import { filterSkills, skillGroups, skills } from '@/lib/skills-data';
+import { projects, type Project } from '@/lib/projects-data';
+
+/* ---- Icons --------------------------------------------------------------
+   One place to swap in converted Tiger icons later. Gallery has no supplied
+   icon yet, so it shows a project photo styled as a print. */
+export const ICON = {
+  about: '/aqua/icons/about.png',
+  projects: '/aqua/icons/projects.png',
+  gallery: '/aqua/icons/gallery.png',
+  experience: '/aqua/icons/experience.png',
+  skills: '/aqua/icons/skills.png',
+  education: '/aqua/icons/education.png',
+  contact: '/aqua/icons/contact.png',
+  resume: '/aqua/icons/resume.png',
+  settings: '/aqua/icons/settings.png',
+};
+
+/* ---- Window slots: an app can put controls in its window's toolbar and status bar. */
+export const ToolbarSlot = createContext<HTMLElement | null>(null);
+export const StatusSlot = createContext<HTMLElement | null>(null);
+export function WindowToolbar({ children }: { children: React.ReactNode }) {
+  const el = useContext(ToolbarSlot);
+  return el ? createPortal(children, el) : null;
+}
+export function WindowStatus({ children }: { children: React.ReactNode }) {
+  const el = useContext(StatusSlot);
+  return el ? createPortal(children, el) : null;
+}
+
+/* ---- Shared controls ---------------------------------------------------- */
+type SourceItem = { id: string; label: string; icon?: string; count?: number };
+export function SourceList({ label, groups, value, onChange }: { label: string; groups: { heading?: string; items: SourceItem[] }[]; value: string; onChange: (id: string) => void }) {
+  return <nav className="tiger-source" aria-label={label}>
+    {groups.map((group, index) => <div key={group.heading ?? index}>
+      {group.heading && <h3>{group.heading}</h3>}
+      {group.items.map((item) => <button key={item.id} aria-current={value === item.id ? 'true' : undefined} onClick={() => onChange(item.id)}>
+        {item.icon && <Image src={item.icon} alt="" width={18} height={18} />}
+        <span>{item.label}</span>
+        {item.count !== undefined && <small>{item.count}</small>}
+      </button>)}
+    </div>)}
+  </nav>;
+}
+
+type Column<T> = { header: string; cell: (row: T) => React.ReactNode };
+/** A Mac list: click selects, double-click or Enter opens, arrow keys move the selection. */
+export function SelectTable<T>({ label, columns, rows, rowId, selected, onSelect, onOpen }: {
+  label: string; columns: Column<T>[]; rows: T[]; rowId: (row: T) => string;
+  selected?: string; onSelect: (id: string) => void; onOpen?: (id: string) => void;
+}) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  function move(delta: number) {
+    const at = rows.findIndex((row) => rowId(row) === selected);
+    const next = rows[Math.min(rows.length - 1, Math.max(0, at + delta))];
+    if (!next) return;
+    onSelect(rowId(next));
+    requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(rowId(next))}"] button`)?.focus());
+  }
+  return <table className="tiger-table" aria-label={label}>
+    <thead><tr>{columns.map((column) => <th scope="col" key={column.header}>{column.header}</th>)}</tr></thead>
+    <tbody ref={body} onKeyDown={(event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); move(event.key === 'ArrowDown' ? 1 : -1); }
+      else if (event.key === 'Enter' && selected && onOpen) { event.preventDefault(); onOpen(selected); }
+    }}>
+      {rows.map((row, index) => {
+        const id = rowId(row);
+        const isSelected = id === selected;
+        return <tr key={id} data-row={id} className={isSelected ? 'selected' : undefined} onClick={() => onSelect(id)} onDoubleClick={() => onOpen?.(id)}>
+          {columns.map((column, ci) => <td key={column.header}>
+            {ci === 0 ? <button tabIndex={isSelected || (!selected && index === 0) ? 0 : -1} onFocus={() => onSelect(id)}>{column.cell(row)}</button> : column.cell(row)}
+          </td>)}
+        </tr>;
+      })}
+    </tbody>
+  </table>;
+}
+
+function SearchField({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+  return <label className="tiger-search"><Search aria-hidden="true" /><span className="sr-only">{label}</span>
+    <input type="search" placeholder="Search" value={value} onChange={(event) => onChange(event.target.value)} />
+  </label>;
+}
+
+type OpenApp = (id: string) => void;
+
+/* ---- Experience (Mail-style viewer) ------------------------------------- */
+type Role = (typeof roles)[number];
+export const roleId = (role: Role) => `${role.company} · ${role.title}`;
+export function ExperienceApp({ selected, onSelect, onOpenApp }: { selected?: string; onSelect: (id: string) => void; onOpenApp: OpenApp }) {
+  const [box, setBox] = useState('all');
+  const current = roles.filter((role) => role.badge).length;
+  const rows = roles.filter((role) => box === 'all' || (box === 'current') === Boolean(role.badge));
+  const role = rows.find((item) => roleId(item) === selected) ?? rows[0];
+  return <div className="tiger-split tiger-fill">
+    <WindowToolbar>
+      <button className="tiger-tool-button" onClick={() => onOpenApp('resume')}>Résumé</button>
+      <button className="tiger-tool-button" onClick={() => onOpenApp('contact')}>Get in Touch</button>
+    </WindowToolbar>
+    <SourceList label="Roles" value={box} onChange={setBox} groups={[{ heading: 'Experience', items: [
+      { id: 'all', label: 'All Roles', icon: ICON.experience, count: roles.length },
+      { id: 'current', label: 'Current', count: current },
+      { id: 'previous', label: 'Previous', count: roles.length - current },
+    ] }]} />
+    <div className="tiger-mail">
+      <div className="tiger-mail-list">
+        <SelectTable label="Roles" rows={rows} rowId={roleId} selected={role && roleId(role)} onSelect={onSelect} columns={[
+          { header: 'Role', cell: (r) => <>{r.badge ? <><span className="tiger-dot" aria-hidden="true" /><span className="sr-only">Current: </span></> : <span className="tiger-dot-space" />}{r.title}</> },
+          { header: 'Company', cell: (r) => r.company },
+          { header: 'Dates', cell: (r) => r.period },
+        ]} />
+      </div>
+      {role && <article className="tiger-mail-message" tabIndex={0} aria-label={`${role.title} at ${role.company}`}>
+        <dl className="tiger-mail-head">
+          <dt>Company:</dt><dd><strong>{role.company}</strong></dd>
+          <dt>Role:</dt><dd>{role.title}{role.badge ? ' (current)' : ''}</dd>
+          <dt>Location:</dt><dd>{role.location}</dd>
+          <dt>Dates:</dt><dd>{role.period}</dd>
+        </dl>
+        <ul>{role.work.map((item) => <li key={item}>{item}</li>)}</ul>
+      </article>}
+    </div>
+    <WindowStatus>{roles.length} roles · {current} current</WindowStatus>
+  </div>;
+}
+
+/* ---- Skills (Font Book-style columns) ----------------------------------- */
+const groupLabel = Object.fromEntries(skillGroups.map((group) => [group.id, group.label]));
+export function SkillsApp({ selected, onSelect, onOpenProject }: { selected?: string; onSelect: (id: string) => void; onOpenProject: (project: Project) => void }) {
+  const [group, setGroup] = useState('featured');
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const list = filterSkills(group).filter((skill) => !term || `${skill.title} ${skill.description}`.toLowerCase().includes(term));
+  const skill = skills.find((item) => item.title === selected) ?? list[0];
+  const usedIn = skill ? projects.filter((project) => project.tech.some((tech) => tech.toLowerCase() === skill.title.toLowerCase())) : [];
+  return <div className="tiger-columns tiger-fill">
+    <WindowToolbar><SearchField label="Search skills" value={query} onChange={setQuery} /></WindowToolbar>
+    <SourceList label="Collections" value={group} onChange={setGroup} groups={[{ heading: 'Collection', items: skillGroups.map((g) => ({ id: g.id, label: g.label, count: filterSkills(g.id).length })) }]} />
+    <div className="tiger-column-list">
+      {list.length ? <SelectTable label="Skills" rows={list} rowId={(s) => s.title} selected={skill?.title} onSelect={onSelect} columns={[{ header: 'Skill', cell: (s) => s.title }]} />
+        : <p className="tiger-empty">No skills match “{query.trim()}”.</p>}
+    </div>
+    <section className="tiger-preview-pane" aria-label="Skill details" aria-live="polite">
+      {skill && <>
+        <p className="tiger-kicker">{groupLabel[skill.category] ?? skill.category}</p>
+        <h3 className="tiger-specimen">{skill.title}</h3>
+        <p>{skill.description}</p>
+        {usedIn.length > 0 && <>
+          <h4>Used in</h4>
+          <ul className="tiger-link-list">{usedIn.map((project) => <li key={project.id}><button onClick={() => onOpenProject(project)}>{project.title}</button></li>)}</ul>
+        </>}
+      </>}
+      <p className="tiger-note">{skillGroups.find((g) => g.id === group)?.note}</p>
+    </section>
+    <WindowStatus>{list.length} of {skills.length} skills in {groupLabel[group]}</WindowStatus>
+  </div>;
+}
+
+/* ---- Education (Address Book-style cards) ------------------------------- */
+const cards = [
+  ...education.map((entry) => ({ id: entry.institution, group: 'schools', name: entry.institution })),
+  ...certifications.map((entry) => ({ id: entry.name, group: 'certifications', name: entry.name })),
+];
+export function EducationApp({ selected, onSelect }: { selected?: string; onSelect: (id: string) => void }) {
+  const [group, setGroup] = useState('all');
+  const rows = cards.filter((card) => group === 'all' || card.group === group);
+  const card = rows.find((item) => item.id === selected) ?? rows[0];
+  const school = education.find((entry) => entry.institution === card?.id);
+  const cert = certifications.find((entry) => entry.name === card?.id);
+  return <div className="tiger-columns tiger-fill">
+    <SourceList label="Groups" value={group} onChange={setGroup} groups={[{ heading: 'Group', items: [
+      { id: 'all', label: 'All', icon: ICON.education, count: cards.length },
+      { id: 'schools', label: 'Schools', count: education.length },
+      { id: 'certifications', label: 'Certifications', count: certifications.length },
+    ] }]} />
+    <div className="tiger-column-list">
+      <SelectTable label="Schools and certifications" rows={rows} rowId={(c) => c.id} selected={card?.id} onSelect={onSelect} columns={[{ header: 'Name', cell: (c) => c.name }]} />
+    </div>
+    <section className="tiger-card" aria-label="Card">
+      {school && <>
+        <header>
+          {school.logo && <Image src={school.logo.url} alt={`${school.institution} crest`} width={64} height={64} />}
+          <div><h3>{school.degree}</h3><p>{school.institution}</p></div>
+        </header>
+        <dl>
+          <dt>Location</dt><dd>{school.location}</dd>
+          <dt>Dates</dt><dd>{school.period}</dd>
+          <dt>Status</dt><dd>{school.status}</dd>
+          {school.facts.map((fact) => <FactRow key={fact.label} label={fact.label} value={fact.value} />)}
+        </dl>
+        <p>{school.description}</p>
+      </>}
+      {cert && <>
+        <header><Image src={ICON.education} alt="" width={64} height={64} /><div><h3>{cert.name}</h3><p>{cert.issuer}</p></div></header>
+        <dl><dt>Issuer</dt><dd>{cert.issuer}</dd><dt>Awarded</dt><dd>{cert.date}</dd></dl>
+      </>}
+    </section>
+    <WindowStatus>{education.length} schools · {certifications.length} certifications</WindowStatus>
+  </div>;
+}
+function FactRow({ label, value }: { label: string; value: string }) {
+  return <><dt>{label}</dt><dd>{value}</dd></>;
+}
+
+/* ---- Profile (System Profiler-style; opened from About › More Info) ------ */
+export function ProfileApp({ onOpenApp }: { onOpenApp: OpenApp }) {
+  const [pane, setPane] = useState('overview');
+  return <div className="tiger-split tiger-fill">
+    <SourceList label="Contents" value={pane} onChange={setPane} groups={[{ heading: 'Contents', items: [
+      { id: 'overview', label: 'Overview', icon: ICON.about },
+      { id: 'style', label: 'Working Style' },
+      { id: 'volunteering', label: 'Volunteering', count: communityRoles.length },
+      { id: 'interests', label: 'Interests', count: interests.length },
+    ] }]} />
+    <div className="tiger-profile">
+      {pane === 'overview' && <>
+        <div className="tiger-profile-intro">
+          <Image src="/about/600x750.png" alt="Portrait of Josephus Kim Sarsonas" width={110} height={138} />
+          <div><h3>{bio.headline}</h3><p>I’m <strong>{bio.name}</strong>, {bio.intro}</p><p>{bio.ethn}</p></div>
+        </div>
+        <h4>Summary</h4>
+        <dl className="tiger-kv">
+          <dt>Location</dt><dd>Cebu, Philippines</dd>
+          <dt>Studying</dt><dd>{education[0].degree}, {education[0].institution} ({education[0].period})</dd>
+          <dt>Current work</dt><dd>{currentRoles.map((r) => `${r.role}, ${r.organization.split(' — ')[0]}`).join(' · ')}</dd>
+        </dl>
+        <p className="tiger-actions-row">
+          <button className="tiger-button" onClick={() => onOpenApp('experience')}>Experience…</button>
+          <button className="tiger-button" onClick={() => onOpenApp('education')}>Education…</button>
+        </p>
+      </>}
+      {pane === 'style' && <>
+        <h4>How I work</h4>
+        <ul className="tiger-principles">{principles.map(({ title, detail, icon: Icon }) => <li key={title}><Icon aria-hidden="true" /><div><strong>{title}</strong><p>{detail}</p></div></li>)}</ul>
+      </>}
+      {pane === 'volunteering' && <>
+        <h4>Volunteering</h4>
+        <ul className="tiger-volunteer">{communityRoles.map((item) => <li key={item.role}>
+          {item.image && <Image src={item.image} alt={item.imageAlt} width={96} height={96} />}
+          <div><strong>{item.role}</strong><p className="tiger-kicker">{item.organization} · {item.period}</p><p>{item.description}</p></div>
+        </li>)}</ul>
+      </>}
+      {pane === 'interests' && <>
+        <h4>Off the clock</h4>
+        <ul className="tiger-principles">{interests.map(({ title, detail, tags, icon: Icon }) => <li key={title}><Icon aria-hidden="true" /><div><strong>{title}</strong><p>{detail}</p>{tags.length > 0 && <p>{tags.join(' · ')}</p>}</div></li>)}</ul>
+      </>}
+    </div>
+  </div>;
+}
+
+/* ---- Contact (Mail compose window) -------------------------------------- */
+type Message = z.infer<typeof formSchema>;
+export function MailApp({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
+  const form = useForm<Message>({ resolver: zodResolver(formSchema), defaultValues: { name: '', email: '', subject: '', message: '' } });
+  const { errors, isDirty } = form.formState;
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const id = useId();
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
+  const submit = form.handleSubmit((values) => startTransition(async () => {
+    const response = await submitContactForm(values);
+    if (response.success) { form.reset(); setResult({ ok: true, message: "It's in my inbox. I'll reply as soon as I can." }); }
+    else setResult({ ok: false, message: response.message || 'Please try again, or email me directly.' });
+  }));
+  const field = (name: keyof Message, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => <div className="tiger-mail-field">
+    <label htmlFor={`${id}-${name}`}>{label}</label>
+    <div>
+      <input id={`${id}-${name}`} {...form.register(name)} {...props} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${id}-${name}-error` : undefined} />
+      {errors[name] && <span id={`${id}-${name}-error`} className="tiger-field-error">{errors[name]?.message}</span>}
+    </div>
+  </div>;
+  return <div className="tiger-compose">
+    <WindowToolbar>
+      <button type="submit" form={id} className="tiger-tool-button tiger-tool-primary" disabled={pending}>
+        {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />} {pending ? 'Sending…' : 'Send'}
+      </button>
+    </WindowToolbar>
+    <form id={id} onSubmit={submit} noValidate>
+      <div className="tiger-mail-field"><span className="tiger-mail-label">To:</span><div><span className="tiger-token">Josephus Kim Sarsonas</span></div></div>
+      {field('name', 'Your name:', { autoComplete: 'name', placeholder: 'Your name' })}
+      {field('email', 'Reply to:', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com' })}
+      {field('subject', 'Subject:', { placeholder: "What it's about" })}
+      <label className="sr-only" htmlFor={`${id}-message`}>Message</label>
+      <textarea id={`${id}-message`} {...form.register('message')} placeholder="Tell me what you need." aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? `${id}-message-error` : undefined} />
+      {errors.message && <span id={`${id}-message-error`} className="tiger-field-error tiger-field-error-body">{errors.message.message}</span>}
+    </form>
+    <div className="tiger-compose-foot">
+      <p>Or reach me directly: {channels.map((channel, index) => <span key={channel.label}>{index > 0 && ' · '}<a href={channel.href} {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{channel.label}</a></span>)}</p>
+      <p>Your name, email address and message are sent to my email inbox and used only to reply to you. They are not stored on this site and not shared with anyone else.</p>
+    </div>
+    {result && <div className="tiger-sheet-layer tiger-sheet-local">
+      <div className="tiger-sheet" role="alertdialog" aria-modal="true" aria-labelledby={`${id}-result`} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setResult(null); } }}>
+        <Image src={ICON.contact} alt="" width={48} height={48} />
+        <div>
+          <strong id={`${id}-result`}>{result.ok ? 'Message sent' : "That didn't go through"}</strong>
+          <p>{result.message}</p>
+          <div className="tiger-sheet-actions"><button className="tiger-button default" autoFocus onClick={() => setResult(null)}>OK</button></div>
+        </div>
+      </div>
+    </div>}
+    <WindowStatus>{pending ? 'Sending…' : isDirty ? 'Draft, not sent yet' : 'Replies go to sarsonasjosephuskim@gmail.com'}</WindowStatus>
+  </div>;
+}
+
+/* ---- Gallery (iPhoto-style) --------------------------------------------- */
+type Shot = { src: string; caption?: string; kind: string; project: Project };
+const shots: Shot[] = projects.flatMap((project) => project.detail ? [
+  ...project.detail.shots.desktop.map((shot) => ({ ...shot, kind: 'Desktop', project })),
+  ...project.detail.shots.fullPage.map((shot) => ({ ...shot, kind: 'Full page', project })),
+  ...project.detail.shots.mobile.map((shot) => ({ ...shot, kind: 'Mobile', project })),
+] : []);
+export function GalleryApp({ onOpenProject }: { onOpenProject: (project: Project) => void }) {
+  const [album, setAlbum] = useState('library');
+  const [size, setSize] = useState(150);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const viewer = useRef<HTMLDivElement>(null);
+  const list = album === 'library' ? shots : shots.filter((shot) => shot.project.id === album);
+  const albums = projects.filter((project) => shots.some((shot) => shot.project.id === project.id));
+  useEffect(() => { if (viewing !== null) viewer.current?.focus(); }, [viewing]);
+  const shot = viewing !== null ? list[viewing] : undefined;
+  const step = (delta: number) => setViewing((at) => (at === null ? at : (at + delta + list.length) % list.length));
+  return <div className="tiger-split tiger-fill">
+    <WindowToolbar>
+      {shot ? <>
+        <button className="tiger-tool-button" onClick={() => setViewing(null)}>Back to Album</button>
+        <div className="tiger-segmented" role="group" aria-label="Photo">
+          <button aria-label="Previous photo" onClick={() => step(-1)}><ChevronLeft aria-hidden="true" /></button>
+          <button aria-label="Next photo" onClick={() => step(1)}><ChevronRight aria-hidden="true" /></button>
+        </div>
+        <button className="tiger-tool-button" onClick={() => onOpenProject(shot.project)}>Open Case Study</button>
+      </> : <label className="tiger-size">Size <input type="range" min={96} max={260} value={size} onChange={(event) => setSize(Number(event.target.value))} /></label>}
+    </WindowToolbar>
+    <SourceList label="Albums" value={album} onChange={(id) => { setAlbum(id); setViewing(null); setSelected(null); }} groups={[
+      { heading: 'Library', items: [{ id: 'library', label: 'All Screenshots', icon: ICON.gallery, count: shots.length }] },
+      { heading: 'Projects', items: albums.map((project) => ({ id: project.id, label: project.title.split(' — ')[0], count: shots.filter((s) => s.project.id === project.id).length })) },
+    ]} />
+    {shot ? <div ref={viewer} className="tiger-viewer" tabIndex={-1} aria-label={shot.caption ?? `${shot.project.title} screenshot`}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); step(event.key === 'ArrowRight' ? 1 : -1); }
+        if (event.key === 'Escape') { event.stopPropagation(); setViewing(null); }
+      }}>
+      <div className="tiger-viewer-image"><Image src={shot.src} alt={shot.caption ?? `${shot.project.title} screenshot`} fill sizes="800px" /></div>
+      <p>{shot.caption ?? shot.project.title} · {shot.kind}</p>
+    </div> : <ul className="tiger-photo-grid" style={{ '--thumb': `${size}px` } as React.CSSProperties}>
+      {list.map((item, index) => <li key={item.src}>
+        <button className={selected === item.src ? 'selected' : undefined} aria-label={`${item.caption ?? item.project.title}, ${item.kind}. Double-click or press Enter to view.`}
+          onClick={() => setSelected(item.src)} onFocus={() => setSelected(item.src)} onDoubleClick={() => setViewing(index)}
+          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setViewing(index); } }}>
+          <span><Image src={item.src} alt="" fill sizes="260px" /></span>
+        </button>
+      </li>)}
+    </ul>}
+    <WindowStatus>{shot ? `${(viewing ?? 0) + 1} of ${list.length}` : `${list.length} screenshots`}</WindowStatus>
+  </div>;
+}
+
+/* ---- Spotlight ---------------------------------------------------------- */
+export type SpotlightTarget = { kind: 'app' | 'project' | 'skill' | 'role' | 'edu'; id: string };
+type Hit = { group: string; label: string; detail?: string; text: string; target: SpotlightTarget };
+export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title: string }[]; onPick: (target: SpotlightTarget) => void; onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const id = useId();
+  const index = useMemo<Hit[]>(() => [
+    ...apps.map((app) => ({ group: 'Applications', label: app.title, text: app.title, target: { kind: 'app' as const, id: app.id } })),
+    ...projects.map((p) => ({ group: 'Projects', label: p.title, detail: p.categoryLabel, text: `${p.title} ${p.description} ${p.tech.join(' ')}`, target: { kind: 'project' as const, id: p.id } })),
+    ...skills.map((s) => ({ group: 'Skills', label: s.title, detail: groupLabel[s.category], text: `${s.title} ${s.description}`, target: { kind: 'skill' as const, id: s.title } })),
+    ...roles.map((r) => ({ group: 'Experience', label: `${r.title}, ${r.company}`, detail: r.period, text: `${r.title} ${r.company} ${r.work.join(' ')}`, target: { kind: 'role' as const, id: roleId(r) } })),
+    ...cards.map((c) => ({ group: 'Education', label: c.name, text: c.name, target: { kind: 'edu' as const, id: c.id } })),
+  ], [apps]);
+  const term = query.trim().toLowerCase();
+  const score = (hit: Hit) => (hit.label.toLowerCase().startsWith(term) ? 3 : hit.label.toLowerCase().includes(term) ? 2 : hit.text.toLowerCase().includes(term) ? 1 : 0);
+  const ranked = term ? index.map((hit) => ({ hit, s: score(hit) })).filter((x) => x.s > 0) : [];
+  const top = ranked.reduce<{ hit: Hit; s: number } | null>((best, x) => (!best || x.s > best.s ? x : best), null)?.hit;
+  const groups = ['Applications', 'Projects', 'Skills', 'Experience', 'Education']
+    .map((group) => ({ group, hits: ranked.filter((x) => x.hit.group === group && x.hit !== top).sort((a, b) => b.s - a.s).slice(0, 5).map((x) => x.hit) }))
+    .filter((g) => g.hits.length);
+  const flat = [...(top ? [top] : []), ...groups.flatMap((g) => g.hits)];
+  const pick = (hit?: Hit) => { if (hit) { onPick(hit.target); onClose(); } };
+  const option = (hit: Hit) => { const n = flat.indexOf(hit); return <div key={`${hit.group}-${hit.label}`} id={`${id}-${n}`} role="option" aria-selected={n === active} className={n === active ? 'active' : undefined}
+    onMouseEnter={() => setActive(n)} onClick={() => pick(hit)}><span>{hit.label}</span>{hit.detail && <small>{hit.detail}</small>}</div>; };
+  return <div className="tiger-spotlight" role="dialog" aria-label="Spotlight">
+    <div className="tiger-spotlight-head">
+      <span aria-hidden="true">Spotlight</span>
+      <input autoFocus role="combobox" aria-label="Search the portfolio" aria-expanded={flat.length > 0} aria-controls={flat.length ? `${id}-list` : undefined} aria-activedescendant={flat.length ? `${id}-${active}` : undefined}
+        value={query} placeholder="Projects, skills, roles…" onChange={(event) => { setQuery(event.target.value); setActive(0); }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive((n) => (n + (event.key === 'ArrowDown' ? 1 : -1) + flat.length) % Math.max(flat.length, 1)); }
+          else if (event.key === 'Enter') { event.preventDefault(); pick(flat[active]); }
+          else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); }
+        }} />
+    </div>
+    {flat.length > 0 && <div id={`${id}-list`} role="listbox" aria-label="Results">
+      {top && <div role="group" aria-label="Top Hit"><span className="tiger-spotlight-group" aria-hidden="true">Top Hit</span>{option(top)}</div>}
+      {groups.map((g) => <div key={g.group} role="group" aria-label={g.group}><span className="tiger-spotlight-group" aria-hidden="true">{g.group}</span>{g.hits.map(option)}</div>)}
+    </div>}
+    <p className="tiger-spotlight-hint">{!term ? 'Type to search projects, skills, experience and education.' : flat.length ? `${ranked.length} found · ↑↓ to choose, Enter to open` : 'No results.'}</p>
+  </div>;
+}
+
+/* ---- Stickies ----------------------------------------------------------- */
+export const stickyNotes = [
+  { id: 'now', color: 'yellow', title: 'Right now', lines: currentRoles.map((r) => `${r.role}, ${r.organization.split(' — ')[0]}`), left: 34, top: 64 },
+  { id: 'study', color: 'green', title: 'Studying', lines: [`${education[0].degree}, ${education[0].institution}`, education[0].facts.map((f) => `${f.label}: ${f.value}`).join(' · ')], left: 52, top: 238 },
+  { id: 'tips', color: 'blue', title: 'Getting around', lines: ['Double-click a project in Projects to open its case study.', 'Press ⌘/Ctrl + Space to search everything.', 'Drag windows by the title bar; resize from the corner.'], left: 40, top: 404 },
+];
+export function Sticky({ note, onClose }: { note: (typeof stickyNotes)[number]; onClose: () => void }) {
+  const controls = useDragControls();
+  const [front, setFront] = useState(false);
+  return <motion.aside className={`tiger-sticky tiger-sticky-${note.color}`} aria-label={`Note: ${note.title}`} style={{ left: note.left, top: note.top, zIndex: front ? 4 : 3 }}
+    drag dragControls={controls} dragListener={false} dragMomentum={false} dragElastic={0}
+    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onPointerDown={() => setFront(true)} onBlur={() => setFront(false)}>
+    <header onPointerDown={(event) => controls.start(event)}><button aria-label={`Close note ${note.title}`} onPointerDown={(e) => e.stopPropagation()} onClick={onClose} /></header>
+    <strong>{note.title}</strong>
+    {note.lines.map((line) => <p key={line}>{line}</p>)}
+  </motion.aside>;
+}
+
+/* ---- Settings (System Preferences-style) -------------------------------- */
+// Files live at /aqua/wallpapers/tiger/<collection-slug>/<name-slug>.jpg, e.g. black-white/sea-mist.jpg.
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const pictures = (folder: string, names: string[]) => names.map((name) => ({
+  label: name,
+  src: `/aqua/wallpapers/tiger/${slug(folder || 'aqua')}/${slug(name)}.jpg`,
+}));
+export const wallpaperCollections = [
+  { id: 'portfolio', label: 'Portfolio Picks', items: [
+    { label: 'Aqua Blue', src: '/aqua/wallpapers/aqua-blue.jpg' },
+    { label: 'Blue Flow', src: '/aqua/wallpapers/flow-blue.jpg' },
+    { label: 'Purple Fabric', src: '/aqua/wallpapers/purple-fabric.jpg' },
+  ] },
+  { id: 'aqua', label: 'Aqua', items: pictures('', ['Aqua Graphite', 'Flow 1', 'Flow 2', 'Flow 3', 'Lines Blue', 'Lines Graphite', 'Lines Moss', 'Lines Plum', 'Ripples Blue', 'Ripples Moss', 'Ripples Purple', 'Tiles Blue', 'Tiles Pine', 'Tiles Warm Grey', 'Panther Aqua Blue', 'Panther Aqua Graphite', 'Jaguar Aqua Blue', 'Jaguar Aqua Graphite', 'Classic Aqua Blue', 'Classic Aqua Graphite']) },
+  { id: 'nature', label: 'Nature', items: pictures('Nature', ['Clown Fish', 'Dew Drop', 'Evening Reflections', 'Faux Fur', 'Flowing Rock', 'Gentle Rapids', 'Ladybug', 'Snowy Hills', 'Stones', 'Sweeping Current', 'Tiger', 'Tranquil Surface', 'Water', 'Zen Garden']) },
+  { id: 'plants', label: 'Plants', items: pictures('Plants', ['Agave', 'Daisies', 'Dandelion Seeds', 'Dandelion', 'Leaf Curl', 'Lotus', 'Maple', 'Peony', 'Petals', 'Purple Frond']) },
+  { id: 'abstract', label: 'Abstract', items: pictures('Abstract', ['Abstract 1', 'Abstract 2', 'Abstract 3', 'Abstract 4', 'Abstract 5', 'Abstract 6', 'Abstract 7', 'Abstract 8']) },
+  { id: 'bw', label: 'Black & White', items: pictures('Black & White', ['Lightning', 'Mojave', 'Pier', 'Sea Mist', 'Wave']) },
+];
+export const allWallpapers = wallpaperCollections.flatMap((c) => c.items);
+
+export type Prefs = {
+  wallpaper: string; appearance: 'blue' | 'graphite'; dockSize: number; doubleClickMinimize: boolean;
+  animationsEnabled: boolean; dockMagnificationEnabled: boolean; stickies: boolean;
+};
+export function SettingsApp({ prefs, setPref, resetLayout, closedStickies, restoreStickies }: {
+  prefs: Prefs; setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void; resetLayout: () => void; closedStickies: number; restoreStickies: () => void;
+}) {
+  const [pane, setPane] = useState<'desktop' | 'dock' | 'appearance'>('desktop');
+  const [collection, setCollection] = useState(() => wallpaperCollections.find((c) => c.items.some((i) => i.src === prefs.wallpaper))?.id ?? 'portfolio');
+  const current = allWallpapers.find((item) => item.src === prefs.wallpaper);
+  const items = wallpaperCollections.find((c) => c.id === collection)?.items ?? [];
+  return <div className="tiger-prefs">
+    <WindowToolbar>
+      <div className="tiger-pref-tabs" role="group" aria-label="Preference panes">
+        {([['desktop', 'Desktop', Monitor], ['dock', 'Dock', PanelBottom], ['appearance', 'Appearance', Palette]] as const).map(([key, label, Icon]) =>
+          <button key={key} aria-pressed={pane === key} onClick={() => setPane(key)}><Icon aria-hidden="true" /><span>{label}</span></button>)}
+      </div>
+    </WindowToolbar>
+    {pane === 'desktop' && <div className="tiger-pref-desktop">
+      <div className="tiger-pref-current">
+        {current && <Image src={current.src} alt="" width={168} height={112} />}
+        <span>{current?.label ?? 'Wallpaper'}</span>
+      </div>
+      <div className="tiger-split tiger-pref-pictures">
+        <SourceList label="Picture collections" value={collection} onChange={setCollection} groups={[{ items: wallpaperCollections.map((c) => ({ id: c.id, label: c.label, count: c.items.length })) }]} />
+        <div className="tiger-wallpapers" role="radiogroup" aria-label="Wallpaper">
+          {items.map((item) => <label key={item.src} className={item.src === prefs.wallpaper ? 'selected' : undefined} title={item.label}>
+            <input className="sr-only" type="radio" name="tiger-wallpaper" checked={item.src === prefs.wallpaper} onChange={() => setPref('wallpaper', item.src)} />
+            <Image src={item.src} alt="" width={96} height={64} /><span>{item.label}</span>
+          </label>)}
+        </div>
+      </div>
+    </div>}
+    {pane === 'dock' && <div className="tiger-pref-form">
+      <label className="tiger-pref-row"><span>Dock size:</span><input type="range" min={40} max={68} value={prefs.dockSize} onChange={(e) => setPref('dockSize', Number(e.target.value))} /><small>Small – Large</small></label>
+      <label className="tiger-pref-row"><span>Magnification:</span><input type="checkbox" checked={prefs.dockMagnificationEnabled} onChange={(e) => setPref('dockMagnificationEnabled', e.target.checked)} /><small>Enlarge icons under the pointer</small></label>
+    </div>}
+    {pane === 'appearance' && <div className="tiger-pref-form">
+      <label className="tiger-pref-row"><span>Appearance:</span>
+        <select value={prefs.appearance} onChange={(e) => setPref('appearance', e.target.value as Prefs['appearance'])}><option value="blue">Blue</option><option value="graphite">Graphite</option></select>
+        <small>For the overall look of buttons, menus and windows</small></label>
+      <hr />
+      <label className="tiger-pref-row"><span /><input type="checkbox" checked={prefs.doubleClickMinimize} onChange={(e) => setPref('doubleClickMinimize', e.target.checked)} /><small>Minimize when double-clicking a window title bar</small></label>
+      <label className="tiger-pref-row"><span /><input type="checkbox" checked={prefs.animationsEnabled} onChange={(e) => setPref('animationsEnabled', e.target.checked)} /><small>Animate opening, minimizing and menus</small></label>
+      <label className="tiger-pref-row"><span /><input type="checkbox" checked={prefs.stickies} onChange={(e) => setPref('stickies', e.target.checked)} /><small>Show Stickies on the desktop</small></label>
+      <div className="tiger-pref-row"><span /><button className="tiger-button" disabled={closedStickies === 0} onClick={restoreStickies}>Restore Closed Stickies</button>
+        <small>{closedStickies ? `${closedStickies} note${closedStickies === 1 ? '' : 's'} closed` : 'All notes are showing'}</small></div>
+    </div>}
+    <div className="tiger-pref-foot"><button className="tiger-button" onClick={resetLayout}>Reset Desktop Layout</button><span>Closes all windows and returns them to their starting places.</span></div>
+  </div>;
+}
+
+/* ---- Résumé (Preview) --------------------------------------------------- */
+export function ResumeApp() {
+  return <div className="tiger-preview">
+    <WindowToolbar>
+      <a className="tiger-tool-button" href="/resume.pdf" target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Open PDF</a>
+      <a className="tiger-tool-button" href="/resume.pdf" download><Download aria-hidden="true" /> Download</a>
+    </WindowToolbar>
+    <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" aria-label="Open the full résumé PDF in a new tab">
+      <Image src="/resume-preview.png" alt="Résumé, page one" width={460} height={595} />
+    </a>
+    <WindowStatus>resume.pdf · page 1</WindowStatus>
+  </div>;
+}
