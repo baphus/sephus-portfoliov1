@@ -23,9 +23,6 @@ const featuredProjects = featuredProjectIds.flatMap((id) => {
   return project ? [{ ...project, cardDescription: cardCopy[id] }] : [];
 });
 
-const restingRotations = [-1.7, 1.2, -1] as const;
-const restingOffsets = [7, -7, 5] as const;
-
 export default function FeaturedProjects() {
   const reduceMotion = useReducedMotion();
 
@@ -64,59 +61,16 @@ export default function FeaturedProjects() {
 
         <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-8 pt-3 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-4">
           {featuredProjects.map((project, index) => {
-            const restingRotation = restingRotations[index] ?? 0;
-            const restingOffset = restingOffsets[index] ?? 0;
-
             return (
               <motion.article
                 key={project.id}
                 className="group w-[84vw] max-w-[360px] shrink-0 snap-center md:w-auto md:max-w-none"
-                initial={
-                  reduceMotion
-                    ? false
-                    : { opacity: 0, y: 62, scale: 0.9, rotate: restingRotation * 2 }
-                }
-                whileInView={
-                  reduceMotion
-                    ? { opacity: 1 }
-                    : {
-                        opacity: 1,
-                        y: restingOffset,
-                        scale: 1,
-                        rotate: restingRotation,
-                      }
-                }
+                initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true, amount: 0.3 }}
-                transition={
-                  reduceMotion
-                    ? { duration: 0 }
-                    : {
-                        type: 'spring',
-                        stiffness: 115,
-                        damping: 13,
-                        mass: 0.82,
-                        delay: index * 0.09,
-                      }
-                }
-                whileHover={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        y: -12,
-                        rotate: 0,
-                        scale: 1.025,
-                        transition: { type: 'spring', stiffness: 340, damping: 18 },
-                      }
-                }
-                whileTap={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        y: -2,
-                        scale: 0.985,
-                        transition: { type: 'spring', stiffness: 420, damping: 20 },
-                      }
-                }
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.24, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={reduceMotion ? undefined : { y: -2, transition: { duration: 0.14 } }}
+                whileTap={reduceMotion ? undefined : { y: 1, scale: 0.99, transition: { duration: 0.07 } }}
               >
                 <AquaWindow
                   title={project.title.split(' — ')[0]}

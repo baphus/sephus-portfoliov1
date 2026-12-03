@@ -63,6 +63,8 @@ function DockIcon({ href, label, iconSrc, isActive, pointerX }: DockIconProps) {
       <motion.div
         ref={iconRef}
         style={{ scale, transformOrigin: 'bottom center' }}
+        whileTap={{ y: 1, scale: 0.96 }}
+        transition={{ duration: 0.07 }}
         className="relative h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10"
       >
         <Image src={iconSrc} alt="" fill sizes="40px" className="object-contain" />

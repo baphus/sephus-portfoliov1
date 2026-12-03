@@ -1,105 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ExternalLink } from 'lucide-react';
-import { useTheme } from 'next-themes';
-import {
-  AnimatePresence,
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import AquaWindow from '@/components/ui/aqua-window';
-
-const RESTING_ROTATION_X = 1.5;
-const RESTING_ROTATION_Y = -5;
 
 export default function FloatingPortfolioArtifact() {
   const stageRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(stageRef, { amount: 0.2, margin: '100px' });
   const reduceMotion = useReducedMotion();
-  const { resolvedTheme } = useTheme();
   const [pageVisible, setPageVisible] = useState(true);
-  const [themeReady, setThemeReady] = useState(false);
-  const [reading, setReading] = useState(false);
-
-  const targetRotateX = useMotionValue(RESTING_ROTATION_X);
-  const targetRotateY = useMotionValue(RESTING_ROTATION_Y);
-  const rotateX = useSpring(targetRotateX, { stiffness: 130, damping: 18, mass: 0.45 });
-  const rotateY = useSpring(targetRotateY, { stiffness: 130, damping: 18, mass: 0.45 });
 
   useEffect(() => {
-    setThemeReady(true);
     const syncVisibility = () => setPageVisible(document.visibilityState === 'visible');
     syncVisibility();
     document.addEventListener('visibilitychange', syncVisibility);
     return () => document.removeEventListener('visibilitychange', syncVisibility);
   }, []);
 
-  useEffect(() => {
-    if (reading || reduceMotion) {
-      targetRotateX.set(0);
-      targetRotateY.set(0);
-      return;
-    }
-
-    targetRotateX.set(RESTING_ROTATION_X);
-    targetRotateY.set(RESTING_ROTATION_Y);
-  }, [reading, reduceMotion, targetRotateX, targetRotateY]);
-
-  const resetTilt = () => {
-    if (reading || reduceMotion) return;
-    targetRotateX.set(RESTING_ROTATION_X);
-    targetRotateY.set(RESTING_ROTATION_Y);
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reading || reduceMotion || event.pointerType === 'touch') return;
-
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-
-    targetRotateX.set(RESTING_ROTATION_X - y * 5);
-    targetRotateY.set(RESTING_ROTATION_Y + x * 7);
-  };
-
-  const shouldFloat = !reduceMotion && isInView && pageVisible;
-  const showSunglasses = themeReady && resolvedTheme === 'light';
+  const shouldAnimate = !reduceMotion && isInView && pageVisible;
 
   return (
     <div
       ref={stageRef}
       className="portfolio-stage relative mx-auto h-[535px] w-full max-w-[440px] sm:h-[500px]"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
-      onFocusCapture={() => setReading(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setReading(false);
-      }}
       role="group"
       aria-label="Floating preview of Josephus Sarsonas's portfolio PDF"
     >
       <motion.div
         className="portfolio-float absolute inset-0 flex items-start justify-center pt-4 sm:items-center sm:pt-0"
-        animate={
-          shouldFloat
-            ? { y: [0, -8, 0], rotateZ: [-0.25, 0.2, -0.25] }
-            : { y: 0, rotateZ: 0 }
-        }
-        transition={
-          shouldFloat
-            ? { duration: 5.8, ease: 'easeInOut', repeat: Infinity }
-            : { duration: 0.25 }
-        }
+        initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={shouldAnimate ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
       >
-        <motion.div
-          className="portfolio-object relative w-[min(86vw,390px)] sm:w-[390px]"
-          style={{ rotateX, rotateY }}
-        >
+        <div className="portfolio-object relative w-[min(86vw,390px)] sm:w-[390px]">
           <div className="portfolio-object-shadow" aria-hidden="true" />
 
           <div className="portfolio-rear-window portfolio-rear-window--far" aria-hidden="true">
@@ -164,22 +99,11 @@ export default function FloatingPortfolioArtifact() {
               </span>
             </a>
           </AquaWindow>
-        </motion.div>
+        </div>
       </motion.div>
 
       <div className="portfolio-profile-anchor">
-        <motion.div
-          animate={
-            shouldFloat
-              ? { y: [0, -6, 0], rotateZ: [-0.7, 0.35, -0.7] }
-              : { y: 0, rotateZ: 0 }
-          }
-          transition={
-            shouldFloat
-              ? { duration: 6.4, delay: 0.45, ease: 'easeInOut', repeat: Infinity }
-              : { duration: 0.25 }
-          }
-        >
+        <div>
           <div className="portfolio-profile-window">
             <div className="portfolio-profile-titlebar">
               <span className="aqua-light aqua-light-close" aria-hidden="true" />
@@ -196,64 +120,9 @@ export default function FloatingPortfolioArtifact() {
                 sizes="124px"
                 className="object-cover object-top"
               />
-              <div className="portfolio-sunglasses-anchor" aria-hidden="true">
-                <AnimatePresence>
-                  {showSunglasses && (
-                    <motion.div
-                      key="light-mode-sunglasses"
-                      initial={
-                        reduceMotion
-                          ? false
-                          : { x: 72, y: -46, rotate: 26, scale: 0.42, opacity: 0 }
-                      }
-                      animate={
-                        reduceMotion
-                          ? { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
-                          : {
-                              x: [72, -4, 0],
-                              y: [-46, 3, 0],
-                              rotate: [26, -3, 0],
-                              scale: [0.42, 1.04, 1],
-                              opacity: [0, 1, 1],
-                            }
-                      }
-                      exit={
-                        reduceMotion
-                          ? { opacity: 0, transition: { duration: 0 } }
-                          : {
-                              x: 34,
-                              y: -22,
-                              rotate: 12,
-                              scale: 0.74,
-                              opacity: 0,
-                              transition: { duration: 0.22, ease: 'easeIn' },
-                            }
-                      }
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : {
-                              duration: 0.78,
-                              times: [0, 0.82, 1],
-                              ease: [0.16, 1, 0.3, 1],
-                            }
-                      }
-                    >
-                      <Image
-                        src="/deal-with-it-sunglasses.svg"
-                        alt=""
-                        width={832}
-                        height={160}
-                        unoptimized
-                        className="h-auto w-full drop-shadow-[0_3px_2px_rgba(0,0,0,0.35)]"
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );
