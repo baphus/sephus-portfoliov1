@@ -36,7 +36,7 @@ export default function SectionWrapper({ children, id, className }: SectionWrapp
       initial={isFirstReveal ? { opacity: 0, y: 40 } : { opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
       onViewportEnter={handleReveal}
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{ 
         // Quick fluid transition for revisit, cinematic for first time
         duration: isFirstReveal ? 0.8 : 0.4, 
