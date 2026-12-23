@@ -724,6 +724,94 @@ export const projects: Project[] = [
       ],
     },
   },
+  {
+    id: 'worksphase',
+    title: 'WorksPhase — WordPress Rental Management Site & Plugin',
+    monogram: 'WP',
+    category: 'personal',
+    categoryLabel: 'Independent',
+    featured: true,
+    description:
+      'A live WordPress site for renting private offices and dedicated desks: a custom theme for the public site and a custom plugin that runs the whole rental business — workspaces, customers, reservations and the staff dashboard. Deployed to InfinityFree by GitHub Actions.',
+    image: '/portfolio/worksphase/workspaces-light.png',
+    tech: [
+      'WordPress',
+      'Custom plugin (PHP)',
+      'Custom theme',
+      'Custom post types',
+      'Post meta',
+      'CSS design system',
+      'GitHub Actions',
+      'InfinityFree',
+    ],
+    link: 'https://worksphase.infinityfree.me',
+    linkKind: 'demo',
+    detail: {
+      overview:
+        'WorksPhase is a WordPress site for a workspace rental business, built from scratch rather than with a page builder. The centrepiece is a custom staff dashboard that lives inside wp-admin: its own shell with a sidebar and top bar, light and dark themes, a command-palette search, and list tables with search, filters, sorting and pagination for workspaces, customers and reservations. A booking dashboard shows booked value, occupancy and a 12-month series, and each reservation can be approved or rejected in place. Behind it, the custom plugin holds the business logic: custom post types for workspaces, customers, reservations and messages, an inquiry form on the public site, and a role and capability model that separates staff from administrators. The custom theme is the public side — a landing page, a workspaces archive, single workspace pages with a photo gallery and rates, a blog, About and Contact. Everything is standard WordPress: no custom database tables, so workspaces, customers and reservations are posts and post meta and a normal WordPress export carries the data. The site is deployed to InfinityFree automatically — a push to main runs a PHP syntax check, then uploads only the custom theme and plugin over FTP, with no remote deletions and no database access. There is no online payment; inquiries are confirmed by staff and paid offline.',
+      role: 'Independent project — sole developer. WordPress plugin and theme architecture, dashboard UI, deployment pipeline.',
+      facts: [
+        { label: 'Live site', value: 'worksphase.infinityfree.me' },
+        { label: 'Architecture', value: 'Custom plugin (business logic) + custom theme (public site)' },
+        { label: 'Data model', value: 'Custom post types and post meta — no custom database tables' },
+        { label: 'Staff dashboard', value: 'Own wp-admin shell: sidebar, top bar, light and dark themes, list tables with search, filters, sorting and pagination' },
+        { label: 'Access control', value: 'rental_staff role with a manage_workspace_rentals capability' },
+        { label: 'Deployment', value: 'GitHub Actions → PHP lint → FTP upload of theme and plugin only' },
+        { label: 'Hosting', value: 'InfinityFree (free hosting, no SSH or WP-CLI)' },
+        { label: 'Testing', value: 'WP-CLI business-logic suite and an HTTP flow suite' },
+      ],
+      shots: {
+        desktop: [
+          { src: '/portfolio/worksphase/dashboard-light.png', caption: 'Staff dashboard — booked value, occupancy and recent reservations' },
+          { src: '/portfolio/worksphase/dashboard-dark.png', caption: 'The same dashboard in the dark theme' },
+          { src: '/portfolio/worksphase/reservations-dark.png', caption: 'Reservations — status filters, approve and reject in the row' },
+          { src: '/portfolio/worksphase/reservation-detail.png', caption: 'Reservation detail — quoted amount, dates and the approve/reject actions' },
+          { src: '/portfolio/worksphase/workspaces-light.png', caption: 'Workspaces — rates, capacity and status per rentable unit' },
+          { src: '/portfolio/worksphase/workspace-form.png', caption: 'Add workspace — the custom admin form with rates, amenities and photo upload' },
+          { src: '/portfolio/worksphase/customers-dark.png', caption: 'Customers — inquiry history and reservation counts' },
+          { src: '/portfolio/worksphase/customer-detail.png', caption: 'Customer detail — contact details, notes and booking history' },
+          { src: '/portfolio/worksphase/messages-dark.png', caption: 'Messages — contact form submissions from the public site' },
+          { src: '/portfolio/worksphase/settings.png', caption: 'Settings — the administrator-only currency option' },
+        ],
+        fullPage: [
+          { src: '/portfolio/worksphase/workspaces-archive.png', caption: 'Public workspaces archive — cards read live data from the plugin' },
+          { src: '/portfolio/worksphase/workspace-detail.png', caption: 'Single workspace — photo gallery, rates and amenities' },
+        ],
+        mobile: [],
+      },
+      lessons: [
+        {
+          skill: 'WordPress plugin architecture',
+          note: 'Split the business logic into focused classes — workspaces, customers, reservations, stats, inquiry — and kept the data model on post types and post meta so it stays portable.',
+        },
+        {
+          skill: 'Building an admin UI in wp-admin',
+          note: 'The staff dashboard is its own shell inside wp-admin: sidebar, top bar, light and dark themes, a booking dashboard with metrics, and a reusable list-table component with search, filters, sorting and pagination.',
+        },
+        {
+          skill: 'A reusable list-table component',
+          note: 'WR_Table powers every list screen — search, filters, sorting and pagination — so the dashboard stays consistent instead of repeating table code per page.',
+        },
+        {
+          skill: 'Capabilities over roles',
+          note: 'A rental_staff role with a dedicated manage_workspace_rentals capability, so staff can run bookings without touching site settings.',
+        },
+        {
+          skill: 'Security in WordPress',
+          note: 'Nonces on every form, capability checks before every action, sanitizing and escaping throughout, a honeypot on the public inquiry form, and image-only upload validation.',
+        },
+        {
+          skill: 'CI/CD for a host without SSH',
+          note: 'InfinityFree has no SSH or WP-CLI, so deployment is GitHub Actions over FTP — lint first, upload only the theme and plugin, never delete remote files, credentials in GitHub Secrets.',
+        },
+        {
+          skill: 'Reservation conflict rules',
+          note: 'Pending, Approved and Occupied reservations block overlapping dates for the same workspace, with inclusive dates; the inquiry form rejects conflicts immediately and approving re-checks them.',
+        },
+      ],
+      todos: [],
+    },
+  },
 ];
 
 /** Shared by the standalone Projects page and the desktop Projects sidebar. */
