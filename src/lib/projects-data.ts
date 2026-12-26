@@ -69,6 +69,8 @@ export interface Project {
   categoryLabel: string;
   featured: boolean;
   description: string;
+  /** Verified at-a-glance lines for the desktop preview. Grounded in the blurb or detail facts. */
+  highlights?: string[];
   image?: string;
   hint?: string;
   tech: string[];
@@ -93,6 +95,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'A live client booking system built to replace spreadsheet-based court management, with customer reservations, a staff calendar, and finance tracking. Launched November 29, 2026, with ongoing customer support.',
+    highlights: [
+      'Launched November 29, 2026',
+      'Replaces spreadsheet-based court management',
+      'Active client and customer booking use with ongoing support',
+    ],
     image: '/portfolio/ethn-courts/home-desktop.png',
     tech: ['Next.js', 'React', 'TypeScript', 'PostgreSQL', 'SQL', 'Supabase', 'Tailwind CSS', 'Base UI', 'Vercel'],
     link: 'https://ethncourts.vercel.app',
@@ -149,6 +156,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'Booking and management system for pickleball courts with email notifications and internal staff tools for rentals, courts, and bookings. Serverless API routes and PostgreSQL dashboards, deployed on Vercel. QR code scanning to booking status tracker.',
+    highlights: [
+      'Booking and management system for pickleball courts',
+      'Email notifications and internal staff tools',
+      'QR code scanning to booking status tracker',
+    ],
     image: image('ckgrounds')?.url,
     hint: image('ckgrounds')?.hint,
     tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Tailwind CSS', 'Vercel'],
@@ -204,6 +216,11 @@ export const projects: Project[] = [
     featured: false,
     description:
       'My first hackathon project, built with Team “HAHAHA” for Can You HackIT: The IBPAP Challenge (Cebu). Tul means bridge in Bisaya: the prototype helps Filipino students find scholarships they qualify for, check requirements and deadlines, and get AI explanations grounded in verified sources. It supports guidance in Bisaya, Tagalog and English.',
+    highlights: [
+      'Can You HackIT: The IBPAP Challenge (Cebu), August 17, 2026',
+      'Team “HAHAHA” — my first hackathon',
+      'Guidance in Bisaya, Tagalog and English',
+    ],
     image: image('tulai')?.url,
     hint: image('tulai')?.hint,
     tech: [
@@ -311,6 +328,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. I led a team of four as lead developer, team leader and systems analyst: I designed the architecture, analysed the core business processes, and built the case tracking and referral workflows. Authentication was the hard part, so it got email OTP, TOTP multi-factor, role-based access control, audit logging and rate limiting. I also wrote the technical documentation covering architecture, API contracts, deployment and CI/CD. The system spans 21 modules, is covered by 276 automated tests with CI and security checks, and runs in Docker containers on AWS Lightsail.",
+    highlights: [
+      'Capstone for the Department of Migrant Workers',
+      '21 modules covered by 276 automated tests',
+      'Runs in Docker containers on AWS Lightsail',
+    ],
     image: image('bayanihan')?.url,
     hint: image('bayanihan')?.hint,
     tech: ['Laravel 13', 'React', 'Inertia.js', 'PostgreSQL', 'Redis', 'S3', 'Cloudflare R2', 'Docker', 'AWS'],
@@ -373,6 +395,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'Verification platform for application intake and evaluator review, built for Department of Migrant Workers – Region 7, automating document verification with QR codes and email notifications. Access is enforced with role-based permissions and Postgres row-level security, and receipts carry encrypted tokens that verify by QR scan.',
+    highlights: [
+      'Application intake and evaluator review for DMW – Region 7',
+      'Role-based permissions and Postgres row-level security',
+      'Encrypted receipt tokens verify by QR scan',
+    ],
     image: image('oec-verify')?.url,
     hint: image('oec-verify')?.hint,
     tech: ['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
@@ -417,6 +444,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       "A reviewer system for Cebu Normal University's BLEPT department. Admin / student / reviewer roles. Students get mock exams, flashcards, score analytics and scheduling; staff get exam import and export, including Excel template upload for automated batch upload of flashcard + mock-exam resources. Gamified student features (daily streaks, achievements) keep engagement high. I translated the department's requirements into the workflows the system runs on. The API uses JWT security and rate limits, the app keeps offline storage, and 157 automated tests cover it.",
+    highlights: [
+      "Reviewer system for Cebu Normal University's BLEPT department",
+      'Admin, student and reviewer roles',
+      '157 automated tests cover the system',
+    ],
     image: image('normalite')?.url,
     hint: image('normalite')?.hint,
     tech: ['React', 'TypeScript', 'Node.js', 'Express', 'Prisma ORM', 'PostgreSQL'],
@@ -460,6 +492,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'Over 120 users and 4,000 visits in its first fourteen days. It is a licensure exam reviewer built as a progressive web app, with quiz mode, flashcards, and gamification (daily streaks, achievements, virtual pets) to keep people coming back. Firebase handles authentication and the realtime database.',
+    highlights: [
+      'Over 120 users and 4,000 visits in its first 14 days',
+      'Licensure exam reviewer built as a progressive web app',
+      'Quiz mode, flashcards, streaks and achievements',
+    ],
     image: image('letreview')?.url,
     hint: image('letreview')?.hint,
     tech: ['Next.js', 'TypeScript', 'React', 'Firebase', 'Tailwind CSS', 'PWA'],
@@ -516,6 +553,10 @@ export const projects: Project[] = [
     featured: false,
     description:
       'Official Google Developer Groups on Campus website for CTU–Main Campus, coordinating technical team contributions and site updates.',
+    highlights: [
+      'Official GDGOC website for CTU–Main Campus',
+      'Coordinates technical team contributions and site updates',
+    ],
     image: image('gdgoc')?.url,
     hint: image('gdgoc')?.hint,
     tech: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'],
@@ -551,6 +592,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'Bato National High School was running document requests on paper. I built the backend in Laravel on an MVC structure and designed the PostgreSQL schema, then used Livewire for the interactive parts and Cloudinary for file storage. The requirements came from sitting down with the school administration.',
+    highlights: [
+      'Replaces paper document requests at Bato National High School',
+      'Laravel MVC backend with a PostgreSQL schema',
+      'Led a three-person team analyzing the school workflow',
+    ],
     image: image('bnhs')?.url,
     hint: image('bnhs')?.hint,
     tech: ['Laravel', 'Livewire', 'PostgreSQL', 'Tailwind CSS', 'Cloudinary'],
@@ -603,6 +649,11 @@ export const projects: Project[] = [
     featured: false,
     description:
       'A clinic management system covering patient records, appointments and billing across administrator, staff, doctor and patient roles. Built on custom PHP routing with Supabase behind it.',
+    highlights: [
+      'Patient records, appointments and billing',
+      'Four roles: administrator, staff, doctor and patient',
+      'Custom PHP routing with Supabase behind it',
+    ],
     image: image('medicare')?.url,
     hint: image('medicare')?.hint,
     tech: ['PHP', 'Supabase', 'PostgreSQL', 'Tailwind CSS', 'Cloudinary'],
@@ -651,6 +702,11 @@ export const projects: Project[] = [
     featured: false,
     description:
       'I taught myself PHP and MySQL to build this one. It books cinema tickets, and the interesting problem was stopping double bookings and showtime conflicts, so it has a full admin side for managing movies, screens and schedules.',
+    highlights: [
+      'Books cinema tickets and manages showtimes',
+      'Full admin side for movies, screens and schedules',
+      'Self-taught PHP and MySQL build',
+    ],
     image: image('cinema')?.url,
     hint: image('cinema')?.hint,
     tech: ['PHP', 'MySQL', 'JavaScript', 'HTML', 'CSS'],
@@ -704,6 +760,10 @@ export const projects: Project[] = [
     categoryLabel: 'Independent',
     featured: false,
     description: 'The site you are reading. Next.js and Tailwind, themed after Mac OS X.',
+    highlights: [
+      'Next.js, React and TypeScript with Tailwind CSS',
+      'Aqua-themed windows, pinstripes, traffic lights and a dock',
+    ],
     tech: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'],
     link: 'https://github.com/baphus',
     linkKind: 'github',
@@ -733,6 +793,11 @@ export const projects: Project[] = [
     featured: true,
     description:
       'A live WordPress site for renting private offices and dedicated desks: a custom theme for the public site and a custom plugin that runs the whole rental business — workspaces, customers, reservations and the staff dashboard. Deployed to InfinityFree by GitHub Actions.',
+    highlights: [
+      'Live WordPress site for private offices and dedicated desks',
+      'Custom plugin and theme — no page builder',
+      'Deployed to InfinityFree by GitHub Actions',
+    ],
     image: '/portfolio/worksphase/public-landing.png',
     tech: [
       'WordPress',
@@ -831,6 +896,39 @@ export const projectFilters: { id: string; label: string; match: (project: Proje
   { id: 'hackathon', label: 'Hackathons', match: (p) => p.category === 'hackathon' },
   { id: 'coursework', label: 'Coursework', match: (p) => p.category === 'coursework' },
 ];
+/** Short Finder-style label: the part before an em-dash subtitle. */
+export function projectShortName(project: Project): string {
+  return project.title.split(/\s+—\s+/)[0].trim();
+}
+
+export type ProjectSortKey = 'project' | 'kind' | 'builtWith';
+export type SortDirection = 'asc' | 'desc';
+
+const projectSortValue: Record<ProjectSortKey, (project: Project) => string> = {
+  project: projectShortName,
+  kind: (project) => project.categoryLabel,
+  builtWith: (project) => project.tech.join(', '),
+};
+
+/** Sort a copy of the rows, falling back to the short name as a stable tie-breaker. */
+export function sortProjects(rows: Project[], key: ProjectSortKey, direction: SortDirection = 'asc'): Project[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  const compare = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true });
+  return [...rows].sort((a, b) =>
+    sign * (compare(projectSortValue[key](a), projectSortValue[key](b)) || compare(projectShortName(a), projectShortName(b))));
+}
+
+/** Keep the preview in sync with the list, falling back to the first visible row. */
+export function previewProject(rows: Project[], selectedId?: string | null): Project | undefined {
+  return rows.find((project) => project.id === selectedId) ?? rows[0];
+}
+
+/** Verified preview lines, with existing case-study facts as a fallback. */
+export function projectHighlights(project: Project): string[] {
+  if (project.highlights?.length) return project.highlights;
+  return (project.detail?.facts ?? []).slice(0, 3).map((fact) => `${fact.label}: ${fact.value}`);
+}
+
 /** A project only offers "Learn more" when there is more to show. */
 export function hasDetail(project: Project): boolean {
   if (!project.detail) return false;

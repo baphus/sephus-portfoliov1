@@ -4,12 +4,15 @@ import Image from 'next/image';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'framer-motion';
-import { LayoutGrid, List, Minus, Moon, Plus, Search, Sun, Volume1, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Briefcase, LayoutGrid, List, Minus, Moon, Plus, Search, Star, Sun, User, Volume1, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useSitePreferences } from '@/components/site-preferences';
 import { currentRoles } from '@/components/about';
 import { ProjectDetailContent } from '@/components/project-detail-dialog';
-import { projectById, projectFilters, projects, shotCount, type Project } from '@/lib/projects-data';
+import {
+  previewProject, projectById, projectFilters, projectHighlights, projectShortName, projects, shotCount, sortProjects,
+  type Project, type ProjectSortKey, type SortDirection,
+} from '@/lib/projects-data';
 import {
   allWallpapers, EducationApp, ExperienceApp, GalleryApp, ICON, MailApp, NotesApp, ProfileApp, ResumeApp, SafariApp, SelectTable, SettingsApp,
   SkillsApp, Spotlight, StatusSlot, Sticky, stickyNotes, ToolbarSlot, type Prefs, type SpotlightTarget,
@@ -38,7 +41,7 @@ type Pos = { left: number; top: number; width?: number; height?: number; prev?: 
 type MenuId = 'josephus' | 'file' | 'view' | 'go' | 'window' | 'help';
 type ExtraId = 'volume';
 type MenuEntry = { label: string; shortcut?: string; checked?: boolean; disabled?: boolean; action?: () => void; href?: string } | 'separator';
-type Finder = { filter: string; query: string; view: 'icon' | 'list'; selected: string | null };
+type Finder = { filter: string; query: string; view: 'icon' | 'list'; selected: string | null; sort: { key: ProjectSortKey; direction: SortDirection } };
 const desktopIcons: AppId[] = ['notes', 'about', 'projects', 'resume', 'contact'];
 const OLD_WALLPAPERS: Record<string, string> = { 'aqua-blue': '/aqua/wallpapers/aqua-blue.jpg', 'flow-blue': '/aqua/wallpapers/flow-blue.jpg', 'purple-fabric': '/aqua/wallpapers/purple-fabric.jpg' };
 const DEFAULT_PREFS = { wallpaper: '/aqua/wallpapers/aqua-blue.jpg', appearance: 'blue' as Prefs['appearance'], dockSize: 52, doubleClickMinimize: true, stickies: true };
@@ -122,7 +125,7 @@ export default function TigerDesktop() {
   const [extra, setExtra] = useState<ExtraId | null>(null);
   const [volume, setVolume] = useState(60);
   const [muted, setMuted] = useState(false);
-  const [finder, setFinder] = useState<Finder>({ filter: 'all', query: '', view: 'icon', selected: null });
+  const [finder, setFinder] = useState<Finder>({ filter: 'all', query: '', view: 'icon', selected: null, sort: { key: 'project', direction: 'asc' } });
   const [picks, setPicks] = useState<{ role?: string; skill?: string; edu?: string; note?: string }>({});
   const [contactDirty, setContactDirty] = useState(false);
   const [pendingDiscard, setPendingDiscard] = useState<'close' | 'reset' | null>(null);
@@ -341,7 +344,8 @@ export default function TigerDesktop() {
     } else if (event.key === 'Tab') setMenu(null);
   }
 
-  const finderResults = searchProjects(finder);
+  const finderResults = sortProjects(searchProjects(finder), finder.sort.key, finder.sort.direction);
+  const finderActive = previewProject(finderResults, finder.selected);
   const filterLabel = projectFilters.find((f) => f.id === finder.filter)?.label ?? 'All';
 
   function windowBody(id: WinId) {
@@ -354,8 +358,11 @@ export default function TigerDesktop() {
       case 'projects': return <ProjectsFinder finder={finder} setFinder={setFinder} results={finderResults} onOpen={openProject} />;
       case 'gallery': return <GalleryApp onOpenProject={openProject} />;
       case 'experience': return <ExperienceApp selected={picks.role} onSelect={(role) => setPicks((p) => ({ ...p, role }))} onOpenApp={openApp} />;
-      case 'skills': return <SkillsApp selected={picks.skill} onSelect={(skill) => setPicks((p) => ({ ...p, skill }))} onOpenProject={openProject} />;
-      case 'education': return <EducationApp selected={picks.edu} onSelect={(edu) => setPicks((p) => ({ ...p, edu }))} />;
+      case 'skills': return <SkillsApp selected={picks.skill} onSelect={(skill) => setPicks((p) => ({ ...p, skill }))} onOpenProject={openProject}
+        onOpenRole={(role) => { setPicks((p) => ({ ...p, role })); launch('experience'); }}
+        onOpenEducation={(edu) => { setPicks((p) => ({ ...p, edu })); launch('education'); }}
+        onOpenNote={(note) => { setPicks((p) => ({ ...p, note })); launch('notes'); }} />;
+      case 'education': return <EducationApp selected={picks.edu} onSelect={(edu) => setPicks((p) => ({ ...p, edu }))} onOpenApp={openApp} />;
       case 'contact': return <MailApp onDirtyChange={setContactDirty} />;
       case 'resume': return <ResumeApp />;
       case 'profile': return <ProfileApp onOpenApp={openApp} />;
@@ -364,7 +371,7 @@ export default function TigerDesktop() {
   }
   function windowToolbar(id: WinId) {
     if (id !== 'projects') return null;
-    const selected = finder.selected ? projectById(finder.selected) : undefined;
+    const selected = finderActive;
     return <>
       <div className="tiger-segmented" role="group" aria-label="View">
         <button aria-pressed={finder.view === 'icon'} aria-label="View as icons" onClick={() => setFinder((f) => ({ ...f, view: 'icon' }))}><LayoutGrid aria-hidden="true" /></button>
@@ -377,7 +384,7 @@ export default function TigerDesktop() {
   function windowStatus(id: WinId) {
     const project = info(id).project;
     if (project) { const shots = project.detail ? shotCount(project.detail) : 0; return `${project.categoryLabel}${shots ? ` · ${shots} screenshot${shots === 1 ? '' : 's'}` : ''} · ${project.tech.length} technologies`; }
-    if (id === 'projects') return `${finderResults.length} item${finderResults.length === 1 ? '' : 's'} in ${filterLabel === 'All' ? 'All Projects' : filterLabel} · double-click to open`;
+    if (id === 'projects') return `${finderResults.length} item${finderResults.length === 1 ? '' : 's'} in ${filterLabel === 'All' ? 'All Projects' : filterLabel}${finderActive ? ' · double-click to open' : ''}`;
     return undefined;
   }
 
@@ -632,40 +639,94 @@ function DiscardSheet({ onCancel, onDiscard }: { onCancel: () => void; onDiscard
   </motion.div>;
 }
 
+const sourceGlyphs: Record<string, React.ReactNode> = {
+  all: <LayoutGrid />,
+  featured: <Star />,
+  'built-for': <Briefcase />,
+  personal: <User />,
+  hackathon: <Zap />,
+  coursework: <BookOpen />,
+};
+function ProjectSourceIcon({ id }: { id: string }) {
+  return <span className={`tiger-folder-icon${id === 'featured' ? ' is-featured' : ''}`} aria-hidden="true">
+    <svg className="tiger-folder-shape" viewBox="0 0 22 18">
+      <path className="tiger-folder-back" d="M1 3.2c0-.7.5-1.2 1.2-1.2h5.1c.4 0 .8.2 1 .5l1.1 1.4h9.4c.7 0 1.2.5 1.2 1.2v9.7c0 .7-.5 1.2-1.2 1.2H2.2c-.7 0-1.2-.5-1.2-1.2V3.2Z" />
+      <path className="tiger-folder-front" d="M1 5.6h20v8.2c0 .7-.5 1.2-1.2 1.2H2.2c-.7 0-1.2-.5-1.2-1.2V5.6Z" />
+    </svg>
+    <span className="tiger-folder-badge">{sourceGlyphs[id] ?? <LayoutGrid />}</span>
+  </span>;
+}
+function ProjectIcon({ project }: { project: Project }) {
+  return <span className="tiger-project-icon" aria-hidden="true">
+    <span className="tiger-project-frame">
+      <span className="tiger-project-bar"><i /><i /><i /></span>
+      <span className="tiger-project-shot">{project.image ? <Image src={project.image} alt="" fill sizes="128px" /> : <b>{project.monogram}</b>}</span>
+    </span>
+    <span className="tiger-project-badge">{project.monogram}</span>
+  </span>;
+}
 function ProjectsFinder({ finder, setFinder, results, onOpen }: { finder: Finder; setFinder: React.Dispatch<React.SetStateAction<Finder>>; results: Project[]; onOpen: (project: Project) => void }) {
   const select = (id: string) => setFinder((f) => ({ ...f, selected: id }));
   const open = (id: string) => { const project = projectById(id); if (project) onOpen(project); };
+  const active = previewProject(results, finder.selected);
+  const highlights = active ? projectHighlights(active) : [];
+  const toggleSort = (key: ProjectSortKey) => setFinder((f) => ({
+    ...f,
+    sort: { key, direction: f.sort.key === key && f.sort.direction === 'asc' ? 'desc' : 'asc' },
+  }));
   const groups = [
     { heading: 'Portfolio', ids: ['all', 'featured'] },
     { heading: 'Kinds of work', ids: ['built-for', 'personal', 'hackathon', 'coursework'] },
   ];
-  return <div className="tiger-split tiger-fill">
+  return <div className="tiger-projects tiger-fill">
     <nav className="tiger-source" aria-label="Project categories">
       {groups.map((group) => <div key={group.heading}>
         <h3>{group.heading}</h3>
         {group.ids.map((fid) => { const filter = projectFilters.find((f) => f.id === fid)!; return <button key={fid} aria-current={finder.filter === fid ? 'true' : undefined} onClick={() => setFinder((f) => ({ ...f, filter: fid, selected: null }))}>
-          <Image src={ICON.projects} alt="" width={18} height={18} />
+          <ProjectSourceIcon id={fid} />
           <span>{fid === 'all' ? 'All Projects' : filter.label}</span>
           <small>{projects.filter(filter.match).length}</small>
         </button>; })}
       </div>)}
     </nav>
-    <div className="tiger-pane">
+    <div className="tiger-pane tiger-projects-main">
       {results.length === 0 ? <p className="tiger-empty">No projects match “{finder.query.trim()}”.</p>
         : finder.view === 'icon'
-          ? <ul className="tiger-file-grid">{results.map((p) => <li key={p.id}>
-              <button className={`tiger-file ${finder.selected === p.id ? 'selected' : ''}`} onClick={() => select(p.id)} onFocus={() => select(p.id)} onDoubleClick={() => onOpen(p)}
+          ? <ul className="tiger-project-grid">{results.map((p) => <li key={p.id}>
+              <button className={`tiger-project${active?.id === p.id ? ' selected' : ''}`} title={p.title} onClick={() => select(p.id)} onFocus={() => select(p.id)} onDoubleClick={() => onOpen(p)}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onOpen(p); } }}>
-                <span className="tiger-file-thumb">{p.image ? <Image src={p.image} alt="" fill sizes="104px" /> : <b>{p.monogram}</b>}</span>
-                <span className="tiger-file-name">{p.title}</span>
+                <ProjectIcon project={p} />
+                <span className="tiger-project-name">{projectShortName(p)}</span>
               </button>
             </li>)}</ul>
-          : <SelectTable label="Projects" rows={results} rowId={(p) => p.id} selected={finder.selected ?? undefined} onSelect={select} onOpen={open} columns={[
-              { header: 'Name', cell: (p) => <span className="tiger-table-name">{p.image ? <Image src={p.image} alt="" width={20} height={15} /> : <b>{p.monogram}</b>}{p.title}</span> },
-              { header: 'Kind', cell: (p) => p.categoryLabel },
-              { header: 'Built with', cell: (p) => `${p.tech.slice(0, 3).join(', ')}${p.tech.length > 3 ? '…' : ''}` },
+          : <SelectTable label="Projects" rows={results} rowId={(p) => p.id} selected={active?.id} onSelect={select} onOpen={open} sort={finder.sort} onSort={(key) => toggleSort(key as ProjectSortKey)} columns={[
+              { header: 'Project', sortKey: 'project', cell: (p) => <span className="tiger-table-name">{p.image ? <Image src={p.image} alt="" width={20} height={15} /> : <b>{p.monogram}</b>}{projectShortName(p)}</span> },
+              { header: 'Kind', sortKey: 'kind', cell: (p) => p.categoryLabel },
+              { header: 'Built with', sortKey: 'builtWith', cell: (p) => `${p.tech.slice(0, 3).join(', ')}${p.tech.length > 3 ? '…' : ''}` },
             ]} />}
     </div>
+    <aside className="tiger-project-preview" aria-label="Project preview" aria-live="polite">
+      {active ? <>
+        <div className={`tiger-preview-shot${active.image ? '' : ' is-fallback'}`}>
+          {active.image ? <Image src={active.image} alt={`${projectShortName(active)} screenshot`} fill sizes="240px" /> : <b>{active.monogram}</b>}
+        </div>
+        <p className="tiger-kicker">{active.categoryLabel}{active.featured ? ' · Featured' : ''}</p>
+        <h3>{active.title}</h3>
+        <p className="tiger-project-pitch">{active.description}</p>
+        <h4>Built with</h4>
+        <ul className="tiger-tech-chips" aria-label="Technologies">{active.tech.map((tech) => <li key={tech}>{tech}</li>)}</ul>
+        {highlights.length > 0 && <>
+          <h4>At a glance</h4>
+          <ul className="tiger-project-facts">{highlights.map((item) => <li key={item}>{item}</li>)}</ul>
+        </>}
+        <div className="tiger-project-actions">
+          <button className="tiger-button default" onClick={() => onOpen(active)}>Open Case Study</button>
+          {active.link && <a className="tiger-button" href={active.link} target="_blank" rel="noopener noreferrer">
+            {active.linkKind === 'github' ? 'View on GitHub' : active.link.startsWith('http') ? 'Visit Site' : 'View Demo'}
+          </a>}
+        </div>
+      </> : <p className="tiger-empty">Select a project to preview it.</p>}
+    </aside>
   </div>;
 }
 

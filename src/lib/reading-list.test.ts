@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { notes } from './notes-data';
-import { filterReadingList, readingHost, readingList } from './reading-list';
+import { filterReadingList, readingFavicon, readingHost, readingList } from './reading-list';
 
 test('reading list collects unique external links from notes', () => {
   const items = readingList();
@@ -35,6 +35,17 @@ test('readingHost shows a clean hostname', () => {
   assert.equal(readingHost('https://www.pinterest.com/'), 'pinterest.com');
   assert.equal(readingHost('https://github.com/baphus'), 'github.com');
   assert.equal(readingHost('not a url'), 'not a url');
+});
+
+test('readingFavicon requests the clean hostname at the requested size', () => {
+  assert.equal(
+    readingFavicon('https://www.pinterest.com/some/page', 64),
+    'https://www.google.com/s2/favicons?domain=pinterest.com&sz=64',
+  );
+  assert.equal(
+    readingFavicon('https://github.com/baphus'),
+    'https://www.google.com/s2/favicons?domain=github.com&sz=64',
+  );
 });
 
 test('filterReadingList narrows by source note and search term', () => {

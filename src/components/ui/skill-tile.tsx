@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { SkillGlyphIcon } from '@/components/skill-glyph';
 import type { Skill } from '@/lib/skills-data';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +24,7 @@ function SkillIcon({ skill }: { skill: Skill }) {
   const showBrand = Boolean(skill.slug) && !failed;
 
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-aqua-hairline/30 bg-white/70 shadow-inner dark:bg-black/30">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-aqua-hairline/30 bg-white/70 shadow-inner dark:bg-white/85">
       {showBrand ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -35,6 +36,10 @@ function SkillIcon({ skill }: { skill: Skill }) {
           className="h-[22px] w-[22px] object-contain"
           onError={() => setFailed(true)}
         />
+      ) : skill.icon ? (
+        <span className="text-aqua-graphite [&>svg]:h-[22px] [&>svg]:w-[22px]">
+          <SkillGlyphIcon glyph={skill.icon} />
+        </span>
       ) : (
         <span className="font-headline text-lg font-bold text-aqua-graphite">
           {skill.title.charAt(0)}

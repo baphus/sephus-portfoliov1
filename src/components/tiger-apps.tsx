@@ -8,17 +8,18 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type * as z from 'zod';
 import { motion, useDragControls } from 'framer-motion';
-import { Bookmark, ChevronLeft, ChevronRight, Download, ExternalLink, Folder, Globe, Loader2, Monitor, PanelBottom, Palette, Search, Send } from 'lucide-react';
+import { Award, Bookmark, Briefcase, ChevronLeft, ChevronRight, Code, Cpu, Database, Download, ExternalLink, FileText, Folder, Globe, GraduationCap, LayoutGrid, Loader2, Monitor, PanelBottom, Palette, Search, Send, Server, Star, Terminal, Wrench } from 'lucide-react';
+import { SkillGlyphIcon } from '@/components/skill-glyph';
 import { bio, communityRoles, currentRoles, interests, principles } from '@/components/about';
 import { roles } from '@/components/experience';
 import { education } from '@/components/education';
 import { certifications } from '@/components/certifications';
 import { channels, formSchema } from '@/components/contact';
 import { submitContactForm } from '@/lib/actions';
-import { filterSkills, skillGroups, skills } from '@/lib/skills-data';
+import { filterSkills, projectsUsingSkill, skillGroups, skills, type Skill } from '@/lib/skills-data';
 import { formatNoteDate, noteDateGroup, noteSearchText, notes, type NoteAction, type NoteBlock } from '@/lib/notes-data';
-import { projectById, projects, type Project } from '@/lib/projects-data';
-import { filterReadingList, readingHost, readingList } from '@/lib/reading-list';
+import { projectById, projectShortName, projects, type Project } from '@/lib/projects-data';
+import { filterReadingList, readingFavicon, readingHost, readingList } from '@/lib/reading-list';
 
 /* ---- Icons --------------------------------------------------------------
    One place to swap in converted Tiger icons later. Gallery has no supplied
@@ -50,13 +51,14 @@ export function WindowStatus({ children }: { children: React.ReactNode }) {
 }
 
 /* ---- Shared controls ---------------------------------------------------- */
-type SourceItem = { id: string; label: string; icon?: string; count?: number };
+type SourceItem = { id: string; label: string; icon?: string; glyph?: React.ReactNode; count?: number };
 export function SourceList({ label, groups, value, onChange }: { label: string; groups: { heading?: string; items: SourceItem[] }[]; value: string; onChange: (id: string) => void }) {
   return <nav className="tiger-source" aria-label={label}>
     {groups.map((group, index) => <div key={group.heading ?? index}>
       {group.heading && <h3>{group.heading}</h3>}
       {group.items.map((item) => <button key={item.id} aria-current={value === item.id ? 'true' : undefined} onClick={() => onChange(item.id)}>
         {item.icon && <Image src={item.icon} alt="" width={18} height={18} />}
+        {item.glyph}
         <span>{item.label}</span>
         {item.count !== undefined && <small>{item.count}</small>}
       </button>)}
@@ -64,11 +66,12 @@ export function SourceList({ label, groups, value, onChange }: { label: string; 
   </nav>;
 }
 
-type Column<T> = { header: string; cell: (row: T) => React.ReactNode };
+type Column<T> = { header: string; cell: (row: T) => React.ReactNode; sortKey?: string };
 /** A Mac list: click selects, double-click or Enter opens, arrow keys move the selection. */
-export function SelectTable<T>({ label, columns, rows, rowId, selected, onSelect, onOpen }: {
+export function SelectTable<T>({ label, columns, rows, rowId, selected, onSelect, onOpen, sort, onSort }: {
   label: string; columns: Column<T>[]; rows: T[]; rowId: (row: T) => string;
   selected?: string; onSelect: (id: string) => void; onOpen?: (id: string) => void;
+  sort?: { key: string; direction: 'asc' | 'desc' }; onSort?: (key: string) => void;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
   function move(delta: number) {
@@ -79,7 +82,16 @@ export function SelectTable<T>({ label, columns, rows, rowId, selected, onSelect
     requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(rowId(next))}"] button`)?.focus());
   }
   return <table className="tiger-table" aria-label={label}>
-    <thead><tr>{columns.map((column) => <th scope="col" key={column.header}>{column.header}</th>)}</tr></thead>
+    <thead><tr>{columns.map((column) => {
+      const active = Boolean(column.sortKey && sort?.key === column.sortKey);
+      return <th scope="col" key={column.header} aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+        {column.sortKey && onSort
+          ? <button type="button" className="tiger-sort-button" onClick={() => onSort(column.sortKey!)}>
+              {column.header}<span aria-hidden="true">{active ? (sort!.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+            </button>
+          : column.header}
+      </th>;
+    })}</tr></thead>
     <tbody ref={body} onKeyDown={(event) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); move(event.key === 'ArrowDown' ? 1 : -1); }
       else if (event.key === 'Enter' && selected && onOpen) { event.preventDefault(); onOpen(selected); }
@@ -147,80 +159,209 @@ export function ExperienceApp({ selected, onSelect, onOpenApp }: { selected?: st
 
 /* ---- Skills (Font Book-style columns) ----------------------------------- */
 const groupLabel = Object.fromEntries(skillGroups.map((group) => [group.id, group.label]));
-export function SkillsApp({ selected, onSelect, onOpenProject }: { selected?: string; onSelect: (id: string) => void; onOpenProject: (project: Project) => void }) {
+function collectionGlyph(icon: React.ReactNode) {
+  return <span className="tiger-collection-glyph" aria-hidden="true">{icon}</span>;
+}
+const skillGroupGlyph: Record<string, React.ReactNode> = {
+  featured: collectionGlyph(<Star />),
+  all: collectionGlyph(<Folder />),
+  practice: collectionGlyph(<Wrench />),
+  language: collectionGlyph(<Code />),
+  frontend: collectionGlyph(<LayoutGrid />),
+  backend: collectionGlyph(<Server />),
+  data: collectionGlyph(<Database />),
+  tools: collectionGlyph(<Terminal />),
+  ai: collectionGlyph(<Cpu />),
+};
+function skillMonogram(title: string): string {
+  const words = title.split(/\s+/).map((word) => word.replace(/[^a-z0-9]/gi, '')).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+}
+function SkillMark({ skill, large = false }: { skill: Skill; large?: boolean }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const slug = skill.slug;
+  const showBrand = Boolean(slug) && failed !== slug;
+  return <span className={`tiger-skill-mark${large ? ' is-large' : ''}`} aria-hidden="true">
+    {showBrand
+      ? <img src={`https://cdn.simpleicons.org/${slug}`} alt="" loading="lazy" onError={() => setFailed(slug ?? null)} />
+      : skill.icon ? <SkillGlyphIcon glyph={skill.icon} /> : <b>{skillMonogram(skill.title)}</b>}
+  </span>;
+}
+export function SkillsApp({ selected, onSelect, onOpenProject, onOpenRole, onOpenEducation, onOpenNote }: {
+  selected?: string;
+  onSelect: (id: string) => void;
+  onOpenProject: (project: Project) => void;
+  onOpenRole: (id: string) => void;
+  onOpenEducation: (id: string) => void;
+  onOpenNote: (slug: string) => void;
+}) {
   const [group, setGroup] = useState('featured');
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
-  const list = filterSkills(group).filter((skill) => !term || `${skill.title} ${skill.description}`.toLowerCase().includes(term));
-  const skill = skills.find((item) => item.title === selected) ?? list[0];
-  const usedIn = skill ? projects.filter((project) => project.tech.some((tech) => tech.toLowerCase() === skill.title.toLowerCase())) : [];
+  const collection = filterSkills(group);
+  const list = collection.filter((skill) => !term || [skill.title, skill.description, ...(skill.details ?? [])].join(' ').toLowerCase().includes(term));
+  const skill = list.find((item) => item.title === selected) ?? list[0];
+  const usedIn = skill ? projectsUsingSkill(skill) : [];
+  const skillRoles = skill?.roleCompanies?.flatMap((company) => {
+    const role = roles.find((item) => item.company === company);
+    return role ? [role] : [];
+  }) ?? [];
+  const skillEdu = skill?.educationIds?.flatMap((id) => {
+    const school = education.find((entry) => entry.institution === id);
+    if (school) return [{ id, kind: 'School', title: school.degree, detail: school.institution, logo: school.logo }];
+    const cert = certifications.find((entry) => entry.name === id);
+    if (cert) return [{ id, kind: 'Certification', title: cert.name, detail: `${cert.issuer} · ${cert.date}`, logo: undefined }];
+    return [];
+  }) ?? [];
+  const skillNotes = skill?.noteSlugs?.flatMap((slug) => {
+    const note = notes.find((item) => item.slug === slug);
+    return note ? [note] : [];
+  }) ?? [];
+  const groupNote = skillGroups.find((item) => item.id === group)?.note;
   return <div className="tiger-columns tiger-fill">
     <WindowToolbar><SearchField label="Search skills" value={query} onChange={setQuery} /></WindowToolbar>
-    <SourceList label="Collections" value={group} onChange={setGroup} groups={[{ heading: 'Collection', items: skillGroups.map((g) => ({ id: g.id, label: g.label, count: filterSkills(g.id).length })) }]} />
+    <SourceList label="Collections" value={group} onChange={setGroup} groups={[{ heading: 'Collection', items: skillGroups.map((g) => ({ id: g.id, label: g.label, count: filterSkills(g.id).length, glyph: skillGroupGlyph[g.id] })) }]} />
     <div className="tiger-column-list">
-      {list.length ? <SelectTable label="Skills" rows={list} rowId={(s) => s.title} selected={skill?.title} onSelect={onSelect} columns={[{ header: 'Skill', cell: (s) => s.title }]} />
+      {list.length ? <SelectTable label="Skills" rows={list} rowId={(s) => s.title} selected={skill?.title} onSelect={onSelect} columns={[{
+        header: 'Skill',
+        cell: (s) => <span className="tiger-skill-row"><SkillMark skill={s} /><span><strong>{s.title}</strong><small>{s.description}</small></span></span>,
+      }]} />
         : <p className="tiger-empty">No skills match “{query.trim()}”.</p>}
     </div>
-    <section className="tiger-preview-pane" aria-label="Skill details" aria-live="polite">
-      {skill && <>
-        <p className="tiger-kicker">{groupLabel[skill.category] ?? skill.category}</p>
-        <h3 className="tiger-specimen">{skill.title}</h3>
-        <p>{skill.description}</p>
+    <section className="tiger-preview-pane tiger-skill-preview" aria-label="Skill details" aria-live="polite">
+      {skill ? <>
+        <header className="tiger-skill-head">
+          <SkillMark key={skill.title} skill={skill} large />
+          <div>
+            <p className="tiger-kicker">{groupLabel[skill.category] ?? skill.category}</p>
+            <h3 className="tiger-specimen">{skill.title}</h3>
+          </div>
+        </header>
+        <p className="tiger-skill-description">{skill.description}</p>
+        {skill.details && skill.details.length > 0 && <>
+          <h4>Details</h4>
+          <ul className="tiger-skill-details">{skill.details.map((line) => <li key={line}>{line}</li>)}</ul>
+        </>}
         {usedIn.length > 0 && <>
           <h4>Used in</h4>
-          <ul className="tiger-link-list">{usedIn.map((project) => <li key={project.id}><button onClick={() => onOpenProject(project)}>{project.title}</button></li>)}</ul>
+          <ul className="tiger-ref-list">{usedIn.map((project) => <li key={project.id}>
+            <button onClick={() => onOpenProject(project)}>
+              <span className="tiger-ref-thumb" aria-hidden="true">{project.image ? <Image src={project.image} alt="" fill sizes="48px" /> : <b>{project.monogram}</b>}</span>
+              <span><strong>{projectShortName(project)}</strong><small>{project.categoryLabel}</small></span>
+            </button>
+          </li>)}</ul>
         </>}
-      </>}
-      <p className="tiger-note">{skillGroups.find((g) => g.id === group)?.note}</p>
+        {skillRoles.length > 0 && <>
+          <h4>Experience</h4>
+          <ul className="tiger-ref-list">{skillRoles.map((role) => <li key={roleId(role)}>
+            <button onClick={() => onOpenRole(roleId(role))}>
+              <span className="tiger-ref-thumb is-glyph" aria-hidden="true"><Briefcase /></span>
+              <span><strong>{role.title}</strong><small>{role.company} · {role.period}</small></span>
+            </button>
+          </li>)}</ul>
+        </>}
+        {skillEdu.length > 0 && <>
+          <h4>Education &amp; certifications</h4>
+          <ul className="tiger-ref-list">{skillEdu.map((item) => <li key={item.id}>
+            <button onClick={() => onOpenEducation(item.id)}>
+              <span className={`tiger-ref-thumb${item.kind === 'Certification' ? ' is-seal' : ''}`} aria-hidden="true">
+                {item.logo ? <Image src={item.logo.url} alt="" width={24} height={24} className="tiger-ref-logo" /> : item.kind === 'Certification' ? <Award /> : <GraduationCap />}
+              </span>
+              <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+            </button>
+          </li>)}</ul>
+        </>}
+        {skillNotes.length > 0 && <>
+          <h4>Notes</h4>
+          <ul className="tiger-ref-list">{skillNotes.map((note) => <li key={note.slug}>
+            <button onClick={() => onOpenNote(note.slug)}>
+              <span className="tiger-ref-thumb is-emoji" aria-hidden="true">{note.emoji}</span>
+              <span><strong>{note.title}</strong><small>{note.summary}</small></span>
+            </button>
+          </li>)}</ul>
+        </>}
+        <p className="tiger-skill-source"><FileText aria-hidden="true" /><span>Full history on the</span> <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">résumé (PDF)</a></p>
+      </> : <p className="tiger-empty">Select a skill to see its details.</p>}
+      {groupNote && <div className="tiger-collection-note"><h4>{groupLabel[group]} collection</h4><p>{groupNote}</p></div>}
     </section>
-    <WindowStatus>{list.length} of {skills.length} skills in {groupLabel[group]}</WindowStatus>
+    <WindowStatus>{list.length} of {collection.length} skills in {groupLabel[group]}</WindowStatus>
   </div>;
 }
 
 /* ---- Education (Address Book-style cards) ------------------------------- */
 const cards = [
-  ...education.map((entry) => ({ id: entry.institution, group: 'schools', name: entry.institution })),
-  ...certifications.map((entry) => ({ id: entry.name, group: 'certifications', name: entry.name })),
+  ...education.map((entry) => ({
+    id: entry.institution, group: 'schools' as const, name: entry.institution, detail: entry.degree,
+    search: [entry.institution, entry.degree, entry.location, entry.period, entry.status, entry.description, ...entry.facts.flatMap((fact) => [fact.label, fact.value])].join(' '),
+    school: entry, cert: undefined,
+  })),
+  ...certifications.map((entry) => ({
+    id: entry.name, group: 'certifications' as const, name: entry.name, detail: `${entry.issuer} · ${entry.date}`,
+    search: [entry.name, entry.issuer, entry.date].join(' '),
+    school: undefined, cert: entry,
+  })),
 ];
-export function EducationApp({ selected, onSelect }: { selected?: string; onSelect: (id: string) => void }) {
+const eduGroupGlyph: Record<string, React.ReactNode> = {
+  all: collectionGlyph(<Folder />),
+  schools: collectionGlyph(<GraduationCap />),
+  certifications: collectionGlyph(<Award />),
+};
+function EduThumb({ card }: { card: (typeof cards)[number] }) {
+  return <span className={`tiger-edu-thumb${card.cert ? ' is-seal' : ''}`} aria-hidden="true">
+    {card.school?.logo ? <Image src={card.school.logo.url} alt="" width={28} height={28} /> : card.cert ? <Award /> : <GraduationCap />}
+  </span>;
+}
+export function EducationApp({ selected, onSelect, onOpenApp }: { selected?: string; onSelect: (id: string) => void; onOpenApp: OpenApp }) {
   const [group, setGroup] = useState('all');
-  const rows = cards.filter((card) => group === 'all' || card.group === group);
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const rows = cards.filter((card) => (group === 'all' || card.group === group) && (!term || card.search.toLowerCase().includes(term)));
   const card = rows.find((item) => item.id === selected) ?? rows[0];
-  const school = education.find((entry) => entry.institution === card?.id);
-  const cert = certifications.find((entry) => entry.name === card?.id);
+  const school = card?.school;
+  const cert = card?.cert;
+  const facts = school
+    ? [{ label: 'Location', value: school.location }, { label: 'Dates', value: school.period }, { label: 'Status', value: school.status }, ...school.facts]
+    : cert ? [{ label: 'Issuer', value: cert.issuer }, { label: 'Awarded', value: cert.date }] : [];
   return <div className="tiger-columns tiger-fill">
+    <WindowToolbar>
+      <button className="tiger-tool-button" onClick={() => onOpenApp('resume')}>Résumé</button>
+      <SearchField label="Search education" value={query} onChange={setQuery} />
+    </WindowToolbar>
     <SourceList label="Groups" value={group} onChange={setGroup} groups={[{ heading: 'Group', items: [
-      { id: 'all', label: 'All', icon: ICON.education, count: cards.length },
-      { id: 'schools', label: 'Schools', count: education.length },
-      { id: 'certifications', label: 'Certifications', count: certifications.length },
+      { id: 'all', label: 'All', glyph: eduGroupGlyph.all, count: cards.length },
+      { id: 'schools', label: 'Schools', glyph: eduGroupGlyph.schools, count: education.length },
+      { id: 'certifications', label: 'Certifications', glyph: eduGroupGlyph.certifications, count: certifications.length },
     ] }]} />
     <div className="tiger-column-list">
-      <SelectTable label="Schools and certifications" rows={rows} rowId={(c) => c.id} selected={card?.id} onSelect={onSelect} columns={[{ header: 'Name', cell: (c) => c.name }]} />
+      {rows.length
+        ? <SelectTable label="Schools and certifications" rows={rows} rowId={(c) => c.id} selected={card?.id} onSelect={onSelect} columns={[{
+            header: 'Name',
+            cell: (c) => <span className="tiger-edu-row"><EduThumb card={c} /><span><strong>{c.name}</strong><small>{c.detail}</small></span></span>,
+          }]} />
+        : <p className="tiger-empty">No schools or certifications match “{query.trim()}”.</p>}
     </div>
-    <section className="tiger-card" aria-label="Card">
-      {school && <>
-        <header>
-          {school.logo && <Image src={school.logo.url} alt={`${school.institution} crest`} width={64} height={64} />}
-          <div><h3>{school.degree}</h3><p>{school.institution}</p></div>
+    <section className="tiger-card tiger-edu-card" aria-label="Card" aria-live="polite">
+      {card && <>
+        <header className="tiger-edu-card-head">
+          {school
+            ? school.logo ? <Image src={school.logo.url} alt={`${school.institution} crest`} width={72} height={72} /> : <span className="tiger-edu-seal is-large" aria-hidden="true"><GraduationCap /></span>
+            : <span className="tiger-edu-seal is-large" aria-hidden="true"><Award /></span>}
+          <div>
+            <p className="tiger-kicker">{school ? 'School' : 'Certification'}</p>
+            <h3>{school ? school.degree : cert!.name}</h3>
+            <p className="tiger-edu-card-sub">{school ? school.institution : cert!.issuer}</p>
+          </div>
         </header>
-        <dl>
-          <dt>Location</dt><dd>{school.location}</dd>
-          <dt>Dates</dt><dd>{school.period}</dd>
-          <dt>Status</dt><dd>{school.status}</dd>
-          {school.facts.map((fact) => <FactRow key={fact.label} label={fact.label} value={fact.value} />)}
+        <dl className="tiger-facts">
+          {facts.map((fact) => <div className="tiger-fact-row" key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
         </dl>
-        <p>{school.description}</p>
+        {school && <p className="tiger-edu-card-note">{school.description}</p>}
       </>}
-      {cert && <>
-        <header><Image src={ICON.education} alt="" width={64} height={64} /><div><h3>{cert.name}</h3><p>{cert.issuer}</p></div></header>
-        <dl><dt>Issuer</dt><dd>{cert.issuer}</dd><dt>Awarded</dt><dd>{cert.date}</dd></dl>
-      </>}
+      {!card && <p className="tiger-empty">Select a school or certification to see its card.</p>}
     </section>
-    <WindowStatus>{education.length} schools · {certifications.length} certifications</WindowStatus>
+    <WindowStatus>{rows.length} of {cards.length} entries · {education.length} schools · {certifications.length} certifications</WindowStatus>
   </div>;
-}
-function FactRow({ label, value }: { label: string; value: string }) {
-  return <><dt>{label}</dt><dd>{value}</dd></>;
 }
 
 /* ---- Profile (System Profiler-style; opened from About › More Info) ------ */
@@ -478,6 +619,20 @@ export function NotesApp({ selected, onSelect, onOpenApp, onOpenProject }: {
 }
 
 /* ---- Safari (Reading List collected from Notes) ------------------------- */
+function SiteIcon({ href }: { href: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <Globe aria-hidden="true" />;
+  return <img
+    src={readingFavicon(href)}
+    alt=""
+    width={16}
+    height={16}
+    loading="lazy"
+    referrerPolicy="no-referrer"
+    onError={() => setFailed(true)}
+  />;
+}
+
 export function SafariApp() {
   const items = useMemo(() => readingList(), []);
   const sources = useMemo(() => {
@@ -536,7 +691,7 @@ export function SafariApp() {
         <button type="button" aria-current={source === 'all' ? 'true' : undefined} onClick={() => go('all')}><Image src={ICON.safari} alt="" width={14} height={14} /><span>All Saved Links</span><small>{items.length}</small></button>
         {sources.map((item) => <button key={item.title} type="button" aria-current={source === item.title ? 'true' : undefined} onClick={() => go(item.title)}><Folder aria-hidden="true" /><span>{item.title}</span><small>{item.count}</small></button>)}
         <h4>Saved Links</h4>
-        {visible.map((item) => <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" /><span>{item.label}</span></a>)}
+        {visible.map((item) => <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer"><SiteIcon href={item.href} /><span>{item.label}</span></a>)}
       </aside>}
       <main className="tiger-safari-page">
         <header className="tiger-safari-page-head">
@@ -547,7 +702,7 @@ export function SafariApp() {
         {visible.length > 0 ? <ul className="tiger-safari-list">
           {visible.map((item) => <li key={item.href}>
             <a href={item.href} target="_blank" rel="noopener noreferrer">
-              <span className="tiger-safari-site-icon" aria-hidden="true"><Globe /></span>
+              <span className="tiger-safari-site-icon" aria-hidden="true"><SiteIcon href={item.href} /></span>
               <span className="tiger-safari-copy">
                 <span className="tiger-safari-title">{item.label}<ExternalLink aria-hidden="true" /></span>
                 <span className="tiger-safari-host">{readingHost(item.href)}</span>

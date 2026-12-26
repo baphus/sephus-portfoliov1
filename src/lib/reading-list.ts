@@ -33,6 +33,11 @@ export function readingHost(href: string): string {
   try { return new URL(href).hostname.replace(/^www\./, ''); } catch { return href; }
 }
 
+/** Favicon URL for a saved link's hostname, resolved by Google's favicon service. */
+export function readingFavicon(href: string, size = 64): string {
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(readingHost(href))}&sz=${size}`;
+}
+
 /** Filter saved links by the note they came from and a case-insensitive search term. */
 export function filterReadingList(items: ReadingItem[], source: string, query = ''): ReadingItem[] {
   const term = query.trim().toLowerCase();
