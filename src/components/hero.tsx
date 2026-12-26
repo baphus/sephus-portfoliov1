@@ -27,6 +27,7 @@ export default function Hero() {
     'PostgreSQL & SQL',
     'Supabase',
     'Laravel & Inertia.js',
+    'WordPress & PHP',
   ];
 
   // Unified transition settings to match SectionWrapper

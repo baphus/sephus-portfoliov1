@@ -77,7 +77,7 @@ export const skills: Skill[] = [
     title: 'PHP',
     category: 'language',
     slug: 'php',
-    description: 'My first backend language, and what Laravel and the older coursework run on.',
+    description: 'My first backend language: Laravel, the WordPress plugin and theme behind WorksPhase, and the older coursework.',
     featured: true,
   },
   {
@@ -151,6 +151,13 @@ export const skills: Skill[] = [
     featured: true,
   },
   {
+    title: 'WordPress',
+    category: 'backend',
+    slug: 'wordpress',
+    description: 'Custom plugins and themes, custom post types and post meta, capabilities, nonces, the Customizer and a staff dashboard inside wp-admin on WorksPhase.',
+    featured: true,
+  },
+  {
     title: 'Node.js',
     category: 'backend',
     slug: 'nodedotjs',
@@ -200,7 +207,7 @@ export const skills: Skill[] = [
     title: 'MySQL',
     category: 'data',
     slug: 'mysql',
-    description: 'Where I started with relational databases.',
+    description: 'Where I started with relational databases, and the database behind the WordPress site on WorksPhase.',
   },
   {
     title: 'Prisma ORM',
@@ -300,7 +307,18 @@ export const skills: Skill[] = [
   {
     title: 'CI/CD',
     category: 'tools',
-    description: 'Automated test and security-check pipelines, as set up on OWBAP.',
+    description: 'Automated test, security-check and deploy pipelines: CI/security checks on OWBAP and lint-then-deploy on WorksPhase.',
+  },
+  {
+    title: 'GitHub Actions',
+    category: 'tools',
+    slug: 'githubactions',
+    description: 'Workflows for linting, tests and deployment, including the PHP-syntax-check then FTP deploy of the WorksPhase theme and plugin on every push.',
+  },
+  {
+    title: 'WP-CLI',
+    category: 'tools',
+    description: 'Scripted WordPress setup, demo seeding and business-logic tests for WorksPhase.',
   },
   {
     title: 'Playwright',
@@ -401,22 +419,22 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'frontend',
     label: 'Frontend',
-    note: 'React on its own, React through Inertia onto Laravel, or Livewire when staying in PHP is simpler.',
+    note: 'React on its own, React through Inertia onto Laravel, Livewire when staying in PHP is simpler, or WordPress templates and a custom wp-admin dashboard.',
   },
   {
     id: 'backend',
     label: 'Backend',
-    note: 'Laravel, Express, and Next.js route handlers for application logic, APIs, and access control.',
+    note: 'Laravel, WordPress plugins, Express, and Next.js route handlers for application logic, APIs, and access control.',
   },
   {
     id: 'data',
     label: 'Data',
-    note: 'PostgreSQL with direct SQL transactions on ETHN Courts; Prisma and Eloquent on other projects. Supabase for auth and storage, Firebase for realtime applications.',
+    note: 'PostgreSQL with direct SQL transactions on ETHN Courts; Prisma and Eloquent on other projects; MySQL behind WordPress. Supabase for auth and storage, Firebase for realtime applications.',
   },
   {
     id: 'tools',
     label: 'Tools',
-    note: 'Version control, containers, storage and the platforms these projects are deployed on.',
+    note: 'Version control, containers, storage, WordPress tooling and the platforms and pipelines these projects are deployed on.',
   },
   {
     id: 'ai',

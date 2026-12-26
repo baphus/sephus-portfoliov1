@@ -4,7 +4,7 @@ import SectionWrapper from '@/components/section-wrapper';
 import { createPageMetadata } from '@/lib/seo';
 
 const description =
-  'Contact Josephus Kim Sarsonas about full-stack development, Laravel, Next.js or systems analysis work in Cebu and remotely.';
+  'Contact Josephus Kim Sarsonas about full-stack development, Laravel, WordPress, Next.js or systems analysis work in Cebu and remotely.';
 
 export const metadata = createPageMetadata({
   title: 'Contact',
