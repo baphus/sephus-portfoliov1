@@ -11,6 +11,7 @@ import { useSitePreferences } from '@/components/site-preferences';
 
 const navLinks = [
   { href: '/', label: 'Home', iconSrc: '/nav-icons/home.png' },
+  { href: '/notes', label: 'Notes', iconSrc: '/nav-icons/notes.png' },
   { href: '/portfolio', label: 'Portfolio', iconSrc: '/nav-icons/portfolio.png' },
   { href: '/about', label: 'Experience', iconSrc: '/nav-icons/about.png' },
   { href: '/skills', label: 'Skills', iconSrc: '/nav-icons/skills.png' },

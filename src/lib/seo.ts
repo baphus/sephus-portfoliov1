@@ -6,7 +6,9 @@ export const DEFAULT_TITLE = `${SITE_NAME} | Full-Stack Software Engineer in Ceb
 export const DEFAULT_DESCRIPTION =
   'Josephus Kim Sarsonas is a full-stack software engineer in Cebu, building client systems with Next.js, Laravel, WordPress, TypeScript and PostgreSQL—from requirements to launch and support.';
 
-const socialImage = {
+type SocialImage = { url: string; alt: string; width?: number; height?: number };
+
+const socialImage: SocialImage = {
   url: '/opengraph-image',
   width: 1200,
   height: 630,
@@ -17,12 +19,15 @@ export function createPageMetadata({
   title,
   description,
   path,
+  image,
 }: {
   title: string;
   description: string;
   path: string;
+  image?: SocialImage;
 }): Metadata {
   const socialTitle = `${title} | ${SITE_NAME}`;
+  const ogImage = image ?? socialImage;
 
   return {
     title,
@@ -35,13 +40,13 @@ export function createPageMetadata({
       siteName: SITE_NAME,
       title: socialTitle,
       description,
-      images: [socialImage],
+      images: [ogImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: socialTitle,
       description,
-      images: [socialImage.url],
+      images: [ogImage.url],
     },
   };
 }

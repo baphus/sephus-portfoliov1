@@ -4,20 +4,23 @@ import Image from 'next/image';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'framer-motion';
-import { LayoutGrid, List, Minus, Moon, Plus, Search, Sun, X } from 'lucide-react';
+import { LayoutGrid, List, Minus, Moon, Plus, Search, Sun, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useSitePreferences } from '@/components/site-preferences';
 import { currentRoles } from '@/components/about';
 import { ProjectDetailContent } from '@/components/project-detail-dialog';
 import { projectById, projectFilters, projects, shotCount, type Project } from '@/lib/projects-data';
 import {
-  allWallpapers, EducationApp, ExperienceApp, GalleryApp, ICON, MailApp, ProfileApp, ResumeApp, SelectTable, SettingsApp,
+  allWallpapers, EducationApp, ExperienceApp, GalleryApp, ICON, MailApp, NotesApp, ProfileApp, ResumeApp, SafariApp, SelectTable, SettingsApp,
   SkillsApp, Spotlight, StatusSlot, Sticky, stickyNotes, ToolbarSlot, type Prefs, type SpotlightTarget,
 } from '@/components/tiger-apps';
 import { defaultWidget, DesktopWidgets, readWidgets, saveWidgets, WIDGETS, type PlacedWidget } from '@/components/tiger-widgets';
+import { notes } from '@/lib/notes-data';
 
 const DESKTOP_QUERY = '(min-width: 1024px) and (pointer: fine)';
 const apps = [
+  { id: 'notes', title: 'Notes', icon: ICON.notes, width: 860, dock: true },
+  { id: 'safari', title: 'Safari', icon: ICON.safari, width: 860, dock: true },
   { id: 'about', title: 'About Josephus', icon: ICON.about, width: 340, dock: true },
   { id: 'projects', title: 'Projects', icon: ICON.projects, width: 820, dock: true },
   { id: 'gallery', title: 'Gallery', icon: ICON.gallery, width: 860, dock: true },
@@ -33,9 +36,10 @@ type AppId = (typeof apps)[number]['id'];
 type WinId = AppId | `project:${string}`;
 type Pos = { left: number; top: number; width?: number; height?: number; prev?: Pos };
 type MenuId = 'josephus' | 'file' | 'view' | 'go' | 'window' | 'help';
+type ExtraId = 'volume';
 type MenuEntry = { label: string; shortcut?: string; checked?: boolean; disabled?: boolean; action?: () => void; href?: string } | 'separator';
 type Finder = { filter: string; query: string; view: 'icon' | 'list'; selected: string | null };
-const desktopIcons: AppId[] = ['about', 'projects', 'resume', 'contact'];
+const desktopIcons: AppId[] = ['notes', 'about', 'projects', 'resume', 'contact'];
 const OLD_WALLPAPERS: Record<string, string> = { 'aqua-blue': '/aqua/wallpapers/aqua-blue.jpg', 'flow-blue': '/aqua/wallpapers/flow-blue.jpg', 'purple-fabric': '/aqua/wallpapers/purple-fabric.jpg' };
 const DEFAULT_PREFS = { wallpaper: '/aqua/wallpapers/aqua-blue.jpg', appearance: 'blue' as Prefs['appearance'], dockSize: 52, doubleClickMinimize: true, stickies: true };
 type StoredPrefs = typeof DEFAULT_PREFS;
@@ -53,6 +57,32 @@ function place(id: WinId, cascade: number): Pos {
   if (id === 'about') return { left: Math.round((innerWidth - width) / 2) - 120, top: 70 };
   const step = (cascade % 6) * 26;
   return { left: Math.max(24, Math.round((innerWidth - width) / 2) - 40 + step), top: 42 + step };
+}
+type QuickLookItem = { title: string; kind: string; description: string; image: string; portrait?: boolean; wide?: boolean; details?: string[] };
+function quickLookFor(id: AppId): QuickLookItem {
+  const meta = info(id);
+  if (id === 'notes') {
+    const pinned = notes.filter((note) => note.pinned);
+    return {
+      title: 'Notes', kind: 'Application — mini-blog', image: ICON.notes,
+      description: `${notes.length} notes: pinned pages and dated writing on work, films, music and life in Cebu.`,
+      details: pinned.map((note) => `${note.emoji} ${note.title}`),
+    };
+  }
+  if (id === 'about') {
+    const roles = currentRoles.map((role) => `${role.role} at ${role.organization.split(' — ')[0]}`).join(' · ');
+    return { title: 'About Josephus', kind: 'Application', image: '/about/600x750.png', portrait: true, description: `Full-Stack Software Engineer based in Cebu, Philippines. Currently ${roles}.` };
+  }
+  if (id === 'projects') {
+    return {
+      title: 'Projects', kind: 'Application — Finder', image: ICON.projects,
+      description: `${projects.length} case studies across client work, personal projects, hackathons and coursework.`,
+      details: projects.filter((project) => project.featured).map((project) => project.title.split(' — ')[0]),
+    };
+  }
+  if (id === 'resume') return { title: 'Résumé', kind: 'PDF document', image: '/resume-preview.png', wide: true, description: 'One-page résumé PDF. Open it to view the full document or download a copy.' };
+  if (id === 'contact') return { title: 'Contact', kind: 'Application — Mail', image: ICON.contact, description: 'Send a message from the desktop Mail app, or email sarsonasjosephuskim@gmail.com directly.' };
+  return { title: meta.title, kind: 'Application', image: meta.icon ?? ICON.notes, description: 'Open this app from the desktop.' };
 }
 function searchProjects(finder: Finder) {
   const term = finder.query.trim().toLowerCase();
@@ -87,8 +117,13 @@ export default function TigerDesktop() {
   const [spotlight, setSpotlight] = useState(false);
   const [widgets, setWidgets] = useState<PlacedWidget[]>([]);
   const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
+  const [expose, setExpose] = useState(false);
+  const [quickLook, setQuickLook] = useState<AppId | null>(null);
+  const [extra, setExtra] = useState<ExtraId | null>(null);
+  const [volume, setVolume] = useState(60);
+  const [muted, setMuted] = useState(false);
   const [finder, setFinder] = useState<Finder>({ filter: 'all', query: '', view: 'icon', selected: null });
-  const [picks, setPicks] = useState<{ role?: string; skill?: string; edu?: string }>({});
+  const [picks, setPicks] = useState<{ role?: string; skill?: string; edu?: string; note?: string }>({});
   const [contactDirty, setContactDirty] = useState(false);
   const [pendingDiscard, setPendingDiscard] = useState<'close' | 'reset' | null>(null);
   const restored = useRef(new Set<WinId>());
@@ -153,7 +188,7 @@ export default function TigerDesktop() {
       return { ...all, [id]: { left: 16, top: 34, width: innerWidth - 32, height: innerHeight - 34 - stored.dockSize - 30, prev: pos } };
     });
   }
-  function doReset() { setWins(['about']); setMinimized([]); setPositions({}); restored.current.clear(); setContactDirty(false); }
+  function doReset() { setWins(['about']); setMinimized([]); setPositions({}); restored.current.clear(); setContactDirty(false); setExpose(false); setQuickLook(null); setExtra(null); }
   function resetLayout() {
     if (contactDirty && wins.includes('contact')) { launch('contact'); setPendingDiscard('reset'); return; }
     doReset();
@@ -166,6 +201,7 @@ export default function TigerDesktop() {
   function pickSearch(target: SpotlightTarget) {
     if (target.kind === 'app') launch(target.id as AppId);
     else if (target.kind === 'project') { const project = projectById(target.id); if (project) openProject(project); }
+    else if (target.kind === 'note') { setPicks((all) => ({ ...all, note: target.id })); launch('notes'); }
     else {
       const app = target.kind === 'skill' ? 'skills' : target.kind === 'role' ? 'experience' : 'education';
       setPicks((all) => ({ ...all, [target.kind]: target.id }));
@@ -174,6 +210,11 @@ export default function TigerDesktop() {
   }
   function restoreStickies() { setClosedNotes([]); setPref('stickies', true); }
   function showProjects(view?: Finder['view']) { if (view) setFinder((f) => ({ ...f, view })); launch('projects'); }
+  function openQuickLook(id: AppId) { setMenu(null); setSpotlight(false); setExpose(false); setExtra(null); setQuickLook(id); }
+  function toggleExpose(next?: boolean) {
+    setMenu(null); setSpotlight(false); setQuickLook(null); setExtra(null);
+    setExpose((open) => next ?? !open);
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -182,12 +223,33 @@ export default function TigerDesktop() {
       if (pendingDiscard) { if (event.key === 'Escape') setPendingDiscard(null); return; }
       const key = event.key.toLowerCase();
       const mod = event.metaKey || event.ctrlKey;
-      if (mod && (key === ' ' || key === 'k')) { event.preventDefault(); setMenu(null); setSpotlight((open) => !open); return; }
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"]'));
+      if (quickLook) {
+        if (event.key === 'Escape' || event.key === ' ') { event.preventDefault(); setQuickLook(null); }
+        return;
+      }
+      if (expose) {
+        if (event.key === 'Escape' || event.key === 'F3' || event.key === 'F9') { event.preventDefault(); setExpose(false); }
+        return;
+      }
+      if (mod && (key === ' ' || key === 'k')) {
+        event.preventDefault(); setMenu(null); setExtra(null); setExpose(false); setQuickLook(null);
+        setSpotlight((open) => !open); return;
+      }
+      if (event.key === 'F3' || event.key === 'F9') {
+        if (shown.length > 0) { event.preventDefault(); toggleExpose(true); }
+        return;
+      }
+      if (extra && event.key === 'Escape') { event.preventDefault(); setExtra(null); return; }
+      if (event.key === ' ' && !typing && !spotlight && !menu) {
+        const onIcon = target?.closest?.('.tiger-desktop-icon');
+        if (selectedIcon && (onIcon || !active)) { event.preventDefault(); openQuickLook(selectedIcon); return; }
+      }
       if (!active) return;
       if (mod && key === 'w') { event.preventDefault(); close(active); }
       else if (mod && key === 'm') { event.preventDefault(); minimize(active); }
       else if (event.key === 'Escape' && !menu && !spotlight) {
-        const target = event.target as HTMLElement | null;
         // Escape inside a field or a nested modal belongs to that control.
         if (!target?.closest?.('input, textarea, select, [aria-modal="true"], .tiger-widget')) close(active);
       }
@@ -204,10 +266,12 @@ export default function TigerDesktop() {
       { label: 'Reset Desktop Layout', action: resetLayout },
     ] },
     { id: 'file', label: 'File', items: [
+      { label: 'Open Notes', action: () => launch('notes') },
       { label: 'Open Projects', action: () => launch('projects') },
       { label: 'New Message', action: () => launch('contact') },
       { label: 'Open Résumé', action: () => launch('resume') },
-      { label: 'Find in Portfolio…', shortcut: '⌘Space', action: () => setSpotlight(true) },
+      { label: selectedIcon ? `Quick Look “${info(selectedIcon).title}”` : 'Quick Look', shortcut: 'Space', disabled: !selectedIcon, action: () => selectedIcon && openQuickLook(selectedIcon) },
+      { label: 'Find in Portfolio…', shortcut: '⌘Space', action: () => { setExtra(null); setSpotlight(true); } },
       'separator',
       { label: 'Close Window', shortcut: '⌘W', disabled: !active, action: () => active && close(active) },
     ] },
@@ -230,6 +294,7 @@ export default function TigerDesktop() {
     { id: 'window', label: 'Window', items: [
       { label: 'Minimize', shortcut: '⌘M', disabled: !active, action: () => active && minimize(active) },
       { label: 'Zoom', disabled: !active, action: () => active && zoom(active) },
+      { label: 'Exposé All Windows', shortcut: 'F3', disabled: shown.length === 0, action: () => toggleExpose(true) },
       { label: 'Restore Minimized Windows', disabled: minimized.length === 0, action: () => minimized.forEach(launch) },
       'separator',
       ...(wins.length
@@ -283,6 +348,8 @@ export default function TigerDesktop() {
     const project = info(id).project;
     if (project) return <ProjectCase project={project} />;
     switch (id as AppId) {
+      case 'notes': return <NotesApp selected={picks.note} onSelect={(note) => setPicks((p) => ({ ...p, note }))} onOpenApp={openApp} onOpenProject={openProject} />;
+      case 'safari': return <SafariApp />;
       case 'about': return <AboutPanel launch={launch} />;
       case 'projects': return <ProjectsFinder finder={finder} setFinder={setFinder} results={finderResults} onOpen={openProject} />;
       case 'gallery': return <GalleryApp onOpenProject={openProject} />;
@@ -316,14 +383,14 @@ export default function TigerDesktop() {
 
   return <section className="tiger-desktop" data-appearance={stored.appearance} aria-label="Josephus portfolio desktop"
     style={{ backgroundImage: `url('${stored.wallpaper}')`, '--dock-size': `${stored.dockSize}px` } as React.CSSProperties}
-    onPointerDown={(event) => { setMenu(null); if (event.target === event.currentTarget) setSelectedIcon(null); }}>
+    onPointerDown={(event) => { setMenu(null); setExtra(null); if (event.target === event.currentTarget) setSelectedIcon(null); }}>
     <header className="tiger-menu" onPointerDown={(event) => event.stopPropagation()}>
       <div ref={menubar} className="tiger-menubar" role="menubar" aria-label="Desktop menu" onKeyDown={onMenuKey}>
         {menus.map((m) => <div className="tiger-menu-item" role="none" key={m.id}>
           <button data-menu-top={m.id} role="menuitem" aria-haspopup="menu" aria-expanded={menu === m.id} aria-label={m.id === 'josephus' ? 'Josephus menu' : undefined}
             className={m.id === 'josephus' ? 'tiger-menu-logo' : undefined}
             onPointerEnter={() => { if (menu && menu !== m.id) setMenu(m.id); }}
-            onClick={(event) => { if (event.detail === 0) focusItem.current = 'first'; setSpotlight(false); setMenu(menu === m.id ? null : m.id); }}>
+            onClick={(event) => { if (event.detail === 0) focusItem.current = 'first'; setSpotlight(false); setExtra(null); setMenu(menu === m.id ? null : m.id); }}>
             {m.id === 'josephus' ? <Image src="/logo.svg" alt="" width={16} height={16} /> : m.label}
           </button>
           {m.id === 'josephus' && <strong className="tiger-menu-app" aria-hidden="true">{active ? info(active).title.split(' — ')[0] : 'Desktop'}</strong>}
@@ -338,11 +405,26 @@ export default function TigerDesktop() {
         </div>)}
       </div>
       <span className="tiger-menu-spacer" />
-      <button className="tiger-menu-extra" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => { setMenu(null); setTheme(dark ? 'light' : 'dark'); }}>
+      <button className="tiger-menu-extra" aria-label="Exposé all windows" aria-pressed={expose} disabled={shown.length === 0} onClick={() => { setMenu(null); toggleExpose(); }}>
+        <LayoutGrid aria-hidden="true" />
+      </button>
+      <div className="tiger-menu-extra-wrap">
+        <button className="tiger-menu-extra" aria-label={`Volume: ${muted ? 'muted' : `${volume}%`}`} aria-haspopup="dialog" aria-expanded={extra === 'volume'}
+          onClick={() => { setMenu(null); setSpotlight(false); setExpose(false); setQuickLook(null); setExtra(extra === 'volume' ? null : 'volume'); }}>
+          {muted || volume === 0 ? <VolumeX aria-hidden="true" /> : volume < 50 ? <Volume1 aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
+        {extra === 'volume' && <div className="tiger-extra-popup" role="dialog" aria-label="Volume">
+          <label>Volume <output>{muted ? 'Muted' : `${volume}%`}</output></label>
+          <input type="range" min={0} max={100} value={muted ? 0 : volume} aria-label="Volume"
+            onChange={(event) => { setMuted(false); setVolume(Number(event.target.value)); }} />
+          <button className="tiger-tool-button tiger-extra-mute" aria-pressed={muted} onClick={() => setMuted((value) => !value)}>{muted ? 'Unmute' : 'Mute'}</button>
+        </div>}
+      </div>
+      <button className="tiger-menu-extra" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => { setMenu(null); setExtra(null); setTheme(dark ? 'light' : 'dark'); }}>
         {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
       </button>
       <time dateTime={now?.toISOString()}>{now ? now.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</time>
-      <button className="tiger-spotlight-button" aria-label="Spotlight search" aria-expanded={spotlight} onClick={() => { setMenu(null); setSpotlight((open) => !open); }}><Search aria-hidden="true" /></button>
+      <button className="tiger-spotlight-button" aria-label="Spotlight search" aria-expanded={spotlight} onClick={() => { setMenu(null); setExtra(null); setExpose(false); setQuickLook(null); setSpotlight((open) => !open); }}><Search aria-hidden="true" /></button>
       {spotlight && <Spotlight apps={apps.map(({ id, title }) => ({ id, title }))} onPick={pickSearch} onClose={() => setSpotlight(false)} />}
     </header>
 
@@ -355,8 +437,9 @@ export default function TigerDesktop() {
     <div className="tiger-icons" role="group" aria-label="Desktop icons">
       {desktopIcons.map((id) => { const app = info(id); return <button key={id} className={`tiger-desktop-icon ${selectedIcon === id ? 'selected' : ''}`}
         onClick={(event) => { setSelectedIcon(id); if (event.detail > 1) launch(id); }}
+        onFocus={() => setSelectedIcon(id)}
         onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); launch(id); } }}
-        aria-label={`${app.title}, double-click or press Enter to open`}>
+        aria-label={`${app.title}, double-click or press Enter to open, Space for Quick Look`}>
         <Image src={app.icon!} alt="" width={64} height={64} /><span>{app.title}</span>
       </button>; })}
     </div>
@@ -399,6 +482,12 @@ export default function TigerDesktop() {
       </ul>
     </nav>
 
+    <AnimatePresence>
+      {expose && shown.length > 0 && <Expose key="expose" windows={shown} onPick={(id) => { launch(id); setExpose(false); }} onClose={() => setExpose(false)} />}
+    </AnimatePresence>
+    <AnimatePresence>
+      {quickLook && <QuickLook key="quicklook" id={quickLook} onClose={() => setQuickLook(null)} onOpen={() => { launch(quickLook!); setQuickLook(null); }} />}
+    </AnimatePresence>
 
     <AnimatePresence>
       {boot === 'boot' && <motion.div key="boot" className="tiger-boot" onPointerDown={finishBoot} initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
@@ -409,6 +498,59 @@ export default function TigerDesktop() {
       </motion.div>}
     </AnimatePresence>
   </section>;
+}
+
+function Expose({ windows, onPick, onClose }: { windows: WinId[]; onPick: (id: WinId) => void; onClose: () => void }) {
+  const ordered = [...windows].reverse();
+  return <motion.div className="tiger-expose" role="dialog" aria-modal="true" aria-label="Exposé — all open windows"
+    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+    onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="tiger-expose-head"><strong>Exposé</strong><span>Click a window to bring it forward · Esc to exit</span></div>
+    <div className="tiger-expose-grid">
+      {ordered.map((id, index) => {
+        const meta = info(id);
+        return <motion.button key={id} type="button" className="tiger-expose-card" onClick={() => onPick(id)} autoFocus={index === 0}
+          initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: index * 0.025, duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
+          <span className="tiger-expose-thumb">
+            <span className="tiger-expose-bar" aria-hidden="true"><i /><i /><i /></span>
+            {meta.project
+              ? (meta.icon ? <Image src={meta.icon} alt="" fill sizes="220px" className="tiger-expose-shot" /> : <b>{meta.project.monogram}</b>)
+              : meta.icon && <Image src={meta.icon} alt="" width={64} height={64} />}
+          </span>
+          <span className="tiger-expose-title">{meta.title}</span>
+          <span className="tiger-expose-kind">{meta.project ? 'Project case study' : 'Application'}</span>
+        </motion.button>;
+      })}
+    </div>
+  </motion.div>;
+}
+
+function QuickLook({ id, onClose, onOpen }: { id: AppId; onClose: () => void; onOpen: () => void }) {
+  const item = quickLookFor(id);
+  return <motion.div className="tiger-quicklook-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}
+    onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <motion.div className="tiger-quicklook" role="dialog" aria-modal="true" aria-label={`Quick Look: ${item.title}`} tabIndex={-1} autoFocus
+      initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}>
+      <header className="tiger-quicklook-head">
+        <span>{item.kind}</span>
+        <button type="button" className="tiger-quicklook-close" aria-label="Close Quick Look" onClick={onClose}><X aria-hidden="true" /></button>
+      </header>
+      <div className="tiger-quicklook-body">
+        <div className={`tiger-quicklook-media ${item.wide ? 'is-wide' : item.portrait ? 'is-portrait' : ''}`}>
+          <Image src={item.image} alt="" width={item.wide ? 460 : item.portrait ? 300 : 128} height={item.wide ? 595 : item.portrait ? 400 : 128} />
+        </div>
+        <div className="tiger-quicklook-info">
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+          {item.details && item.details.length > 0 && <ul>{item.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
+        </div>
+      </div>
+      <footer className="tiger-quicklook-foot">
+        <button type="button" className="tiger-button default" onClick={onOpen}>Open</button>
+        <span>Space or Esc to close</span>
+      </footer>
+    </motion.div>
+  </motion.div>;
 }
 
 type WindowProps = {

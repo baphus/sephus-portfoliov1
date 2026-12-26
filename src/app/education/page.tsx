@@ -5,7 +5,7 @@ import SectionWrapper from '@/components/section-wrapper';
 import { createPageMetadata } from '@/lib/seo';
 
 const description =
-  'BS Information Systems education at Cebu Technological University and AWS, Cisco, IPOPHL and Coursera certifications earned by Josephus Kim Sarsonas.';
+  'BS Information Systems education at Cebu Technological University and AWS, Cisco, and IPOPHL certifications earned by Josephus Kim Sarsonas.';
 
 export const metadata = createPageMetadata({
   title: 'Education & Certifications',

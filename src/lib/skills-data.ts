@@ -99,6 +99,11 @@ export const skills: Skill[] = [
     slug: 'python',
     description: 'Scripting and small data tasks.',
   },
+  {
+    title: 'HTML & CSS',
+    category: 'language',
+    description: 'Semantic markup and responsive styling for the web interfaces across these projects.',
+  },
 
   // Frontend
   {
@@ -230,6 +235,12 @@ export const skills: Skill[] = [
     description: 'Authentication and realtime NoSQL. What LETReview runs on.',
   },
   {
+    title: 'MongoDB',
+    category: 'data',
+    slug: 'mongodb',
+    description: 'Document database work on the Edufied product’s backend RESTful APIs.',
+  },
+  {
     title: 'AWS Aurora',
     category: 'data',
     slug: 'amazonwebservices',
@@ -260,6 +271,13 @@ export const skills: Skill[] = [
     category: 'tools',
     slug: 'docker',
     description: 'Containers so an environment behaves the same everywhere.',
+    featured: true,
+  },
+  {
+    title: 'AWS',
+    category: 'tools',
+    slug: 'amazonwebservices',
+    description: 'Cloud deployments including OWBAP on AWS Lightsail, plus AWS Aurora and S3-compatible storage.',
     featured: true,
   },
   {
@@ -419,7 +437,7 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'language',
     label: 'Languages',
-    note: 'PHP and TypeScript carry most of the work. Python is for scripting.',
+    note: 'PHP and TypeScript carry most of the work. Python is for scripting; HTML and CSS cover the interface layer.',
   },
   {
     id: 'frontend',
@@ -434,7 +452,7 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'data',
     label: 'Data',
-    note: 'PostgreSQL with direct SQL transactions on ETHN Courts; Prisma and Eloquent on other projects; MySQL behind WordPress. Supabase for auth and storage, Firebase for realtime applications.',
+    note: 'PostgreSQL with direct SQL transactions on ETHN Courts; Prisma and Eloquent on other projects; MySQL behind WordPress; MongoDB on the Edufied product. Supabase for auth and storage, Firebase for realtime applications.',
   },
   {
     id: 'tools',

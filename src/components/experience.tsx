@@ -21,9 +21,9 @@ export const roles = [
     period: 'Nov 2026 – Dec 2026',
     badge: undefined,
     work: [
-      'Sole developer working with a partner project manager; interviewed the client and gathered booking rules and management requirements.',
-      'Replaced spreadsheet-based booking management with customer reservations, staff scheduling, and finance tracking.',
-      'Built with Next.js, TypeScript, PostgreSQL, and Supabase, including transactional booking workflows and private file storage.',
+      'Sole developer working with a partner project manager; led client interviews and translated booking rules, rates, schedules, reservations, and staff workflows into product requirements.',
+      'Delivered a live customer booking and business-management system replacing spreadsheet operations, still in active use.',
+      'Built booking workflows with PostgreSQL transactions, Supabase auth/storage, and Vercel, including transactional booking holds and private file storage.',
       'Launched November 29, 2026; post-launch support provided.',
     ],
   },
@@ -34,9 +34,9 @@ export const roles = [
     period: 'Oct 2026 – Nov 2026',
     badge: undefined,
     work: [
-      'Pickleball court booking and management system with email notifications + admin tools for rentals/courts/bookings.',
-      'Serverless functions with Next.js + TypeScript, PostgreSQL storage, deployed on Vercel.',
-      'QR code scanning to booking status tracker.',
+      'Built a court booking and management application with email notifications and internal staff tools for rentals, courts, and bookings.',
+      'Developed serverless API routes and PostgreSQL data access for internal dashboards; deployed on Vercel.',
+      'Added QR code scanning to the booking status tracker.',
     ],
   },
   {
@@ -46,9 +46,9 @@ export const roles = [
     period: 'May 2026 – Oct 2026',
     badge: undefined,
     work: [
-      'Full-stack apps across SDLC from requirements to deployment+docs.',
-      'Daily Scrum troubleshooting, security evaluation, tool evaluation.',
-      'Onboarded new interns (dev env setup + project workflows).',
+      'Developed and maintained full-stack features for a startup across a multi-repo product, designing frontend UI/UX and working on backend RESTful APIs and MongoDB, from requirements through deployment.',
+      'Designed UX and UI alongside full-stack development, applying product thinking to user flows and interfaces while keeping application security and code quality intact.',
+      'Supported QA, demo, and production stages; maintained technical documentation and onboarded incoming interns (dev environment setup and project workflows).',
     ],
   },
 ];

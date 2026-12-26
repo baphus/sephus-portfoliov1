@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type * as z from 'zod';
 import { motion, useDragControls } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Loader2, Monitor, PanelBottom, Palette, Search, Send } from 'lucide-react';
+import { Bookmark, ChevronLeft, ChevronRight, Download, ExternalLink, Folder, Globe, Loader2, Monitor, PanelBottom, Palette, Search, Send } from 'lucide-react';
 import { bio, communityRoles, currentRoles, interests, principles } from '@/components/about';
 import { roles } from '@/components/experience';
 import { education } from '@/components/education';
@@ -16,12 +16,16 @@ import { certifications } from '@/components/certifications';
 import { channels, formSchema } from '@/components/contact';
 import { submitContactForm } from '@/lib/actions';
 import { filterSkills, skillGroups, skills } from '@/lib/skills-data';
-import { projects, type Project } from '@/lib/projects-data';
+import { formatNoteDate, noteDateGroup, noteSearchText, notes, type NoteAction, type NoteBlock } from '@/lib/notes-data';
+import { projectById, projects, type Project } from '@/lib/projects-data';
+import { filterReadingList, readingHost, readingList } from '@/lib/reading-list';
 
 /* ---- Icons --------------------------------------------------------------
    One place to swap in converted Tiger icons later. Gallery has no supplied
    icon yet, so it shows a project photo styled as a print. */
 export const ICON = {
+  notes: '/aqua/icons/notes.png',
+  safari: '/aqua/icons/safari.png',
   about: '/aqua/icons/about.png',
   projects: '/aqua/icons/projects.png',
   gallery: '/aqua/icons/gallery.png',
@@ -372,8 +376,199 @@ export function GalleryApp({ onOpenProject }: { onOpenProject: (project: Project
   </div>;
 }
 
+/* ---- Notes (mini-blog) -------------------------------------------------- */
+export function NotesApp({ selected, onSelect, onOpenApp, onOpenProject }: {
+  selected?: string;
+  onSelect: (slug: string) => void;
+  onOpenApp: OpenApp;
+  onOpenProject: (project: Project) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const listRef = useRef<HTMLElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const term = query.trim().toLowerCase();
+  const matches = useMemo(() => [...notes].sort((a, b) => b.date.localeCompare(a.date)).filter((note) => !term || noteSearchText(note).includes(term)), [term]);
+  const visible = useMemo(() => [...matches.filter((note) => note.pinned), ...matches.filter((note) => !note.pinned)], [matches]);
+  const current = visible.find((note) => note.slug === selected) ?? visible[0];
+  const groups = useMemo(() => {
+    const pinned = visible.filter((note) => note.pinned);
+    const rest = visible.filter((note) => !note.pinned);
+    const dated = ['Today', 'Yesterday', 'Previous 7 Days', 'Previous 30 Days', 'Older']
+      .map((heading) => ({ heading, items: rest.filter((note) => noteDateGroup(note.date) === heading) }))
+      .filter((group) => group.items.length > 0);
+    return [...(pinned.length ? [{ heading: 'Pinned', items: pinned }] : []), ...dated];
+  }, [visible]);
+  const currentGroup = groups.find((group) => group.items.some((note) => note.slug === current?.slug))?.heading;
+
+  useEffect(() => { paneRef.current?.scrollTo({ top: 0 }); }, [current?.slug]);
+
+  function follow(action: NoteAction) {
+    if (action.kind === 'app') onOpenApp(action.id);
+    else if (action.kind === 'note') onSelect(action.id);
+    else {
+      const project = projectById(action.id);
+      if (project) onOpenProject(project);
+    }
+  }
+  function step(delta: number) {
+    const at = visible.findIndex((note) => note.slug === current?.slug);
+    const next = visible[Math.min(visible.length - 1, Math.max(0, at + delta))];
+    if (!next) return;
+    onSelect(next.slug);
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-note="${CSS.escape(next.slug)}"]`)?.focus());
+  }
+  function renderBlock(block: NoteBlock, index: number) {
+    if (block.kind === 'paragraph') return <p key={index}>{block.text}</p>;
+    if (block.kind === 'heading') return <h4 key={index}>{block.text}</h4>;
+    if (block.kind === 'quote') return <blockquote key={index}>{block.text}</blockquote>;
+    if (block.kind === 'image') return <figure key={index} className="tiger-notes-figure">
+      <div className={`tiger-notes-figure-frame${block.portrait ? ' is-portrait' : ''}`}>
+        <Image src={block.src} alt={block.alt} fill sizes="(max-width: 1024px) 100vw, 720px" style={block.position ? { objectPosition: block.position } : undefined} />
+      </div>
+      {block.caption && <figcaption>{block.caption}</figcaption>}
+    </figure>;
+    if (block.kind === 'list') return <ul key={index}>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
+    return <ul className="tiger-notes-links" key={index}>{block.items.map((link) => {
+      const external = link.href;
+      const action = link.action;
+      const newTab = external?.startsWith('http');
+      return <li key={link.label}>
+        {external
+          ? <a href={external} target={newTab ? '_blank' : undefined} rel={newTab ? 'noopener noreferrer' : undefined}>{link.label}<ExternalLink aria-hidden="true" /></a>
+          : action && <button type="button" onClick={() => follow(action)}>{link.label}</button>}
+        {link.detail && <span>{link.detail}</span>}
+      </li>;
+    })}</ul>;
+  }
+
+  return <div className="tiger-notes tiger-fill">
+    <div className="tiger-notes-sidebar">
+      <div className="tiger-notes-search"><SearchField label="Search notes" value={query} onChange={setQuery} /></div>
+      <nav ref={listRef} className="tiger-notes-list" aria-label="Notes" onKeyDown={(event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); step(event.key === 'ArrowDown' ? 1 : -1); }
+      }}>
+        {groups.map((group) => <div key={group.heading} className="tiger-notes-group">
+          <h3>{group.heading}</h3>
+          {group.items.map((note) => {
+            const active = current?.slug === note.slug;
+            return <button key={note.slug} type="button" data-note={note.slug} aria-current={active ? 'true' : undefined} onClick={() => onSelect(note.slug)}>
+              <span className="tiger-notes-emoji" aria-hidden="true">{note.emoji}</span>
+              <span className="tiger-notes-copy">
+                <strong>{note.title}</strong>
+                <small>{formatNoteDate(note.date)} · {note.summary}</small>
+              </span>
+            </button>;
+          })}
+        </div>)}
+        {visible.length === 0 && <p className="tiger-empty">No notes match “{query.trim()}”.</p>}
+      </nav>
+    </div>
+    <div ref={paneRef} className="tiger-notes-pane">
+      {current ? <article key={current.slug} aria-labelledby={titleId}>
+        <header className="tiger-notes-head">
+          <time dateTime={current.date}>{formatNoteDate(current.date)}</time>
+          <h3 id={titleId}><span aria-hidden="true">{current.emoji}</span> {current.title}</h3>
+        </header>
+        <div className="tiger-notes-body">{current.blocks.map(renderBlock)}</div>
+      </article> : <p className="tiger-empty">Nothing here matches “{query.trim()}”. Clear the search to read again.</p>}
+    </div>
+    <WindowStatus>{current ? `${currentGroup ?? 'Note'} · ` : ''}{visible.length} of {notes.length} notes{term ? ` matching “${query.trim()}”` : ''}</WindowStatus>
+  </div>;
+}
+
+/* ---- Safari (Reading List collected from Notes) ------------------------- */
+export function SafariApp() {
+  const items = useMemo(() => readingList(), []);
+  const sources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) for (const title of item.from) counts.set(title, (counts.get(title) ?? 0) + 1);
+    return [...counts].map(([title, count]) => ({ title, count }));
+  }, [items]);
+  const [history, setHistory] = useState<string[]>(['all']);
+  const [position, setPosition] = useState(0);
+  const [query, setQuery] = useState('');
+  const [sidebar, setSidebar] = useState(false);
+  const source = history[position];
+  const visible = useMemo(() => filterReadingList(items, source, query), [items, source, query]);
+  const scopedTotal = source === 'all' ? items.length : items.filter((item) => item.from.includes(source)).length;
+  const term = query.trim();
+  const address = `https://sephus.tech/notes${source === 'all' ? '' : `?from=${encodeURIComponent(source)}`}#reading-list`;
+  function go(next: string) {
+    setQuery('');
+    if (next === source) return;
+    const trail = [...history.slice(0, position + 1), next];
+    setHistory(trail);
+    setPosition(trail.length - 1);
+  }
+  function step(delta: number) {
+    const next = position + delta;
+    if (next < 0 || next >= history.length) return;
+    setPosition(next);
+    setQuery('');
+  }
+  return <div className="tiger-safari tiger-fill">
+    <WindowToolbar>
+      <div className="tiger-safari-nav" role="group" aria-label="History">
+        <button type="button" aria-label="Back" disabled={position === 0} onClick={() => step(-1)}><ChevronLeft aria-hidden="true" /></button>
+        <button type="button" aria-label="Forward" disabled={position === history.length - 1} onClick={() => step(1)}><ChevronRight aria-hidden="true" /></button>
+      </div>
+      <label className="tiger-address tiger-safari-url">
+        <Image src={ICON.safari} alt="" width={14} height={14} />
+        <span className="sr-only">Address</span>
+        <input readOnly value={address} onFocus={(event) => event.currentTarget.select()} />
+      </label>
+      <label className="tiger-search tiger-safari-search">
+        <Search aria-hidden="true" />
+        <span className="sr-only">Search Reading List</span>
+        <input type="search" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+    </WindowToolbar>
+    <div className="tiger-safari-bar" role="toolbar" aria-label="Bookmarks bar">
+      <button type="button" className="tiger-safari-bookmarks-toggle" aria-pressed={sidebar} onClick={() => setSidebar((open) => !open)}><Bookmark aria-hidden="true" /><span>Bookmarks</span></button>
+      <span className="tiger-safari-bar-sep" aria-hidden="true" />
+      <button type="button" aria-current={source === 'all' ? 'true' : undefined} onClick={() => go('all')}><Image src={ICON.safari} alt="" width={14} height={14} /><span>Reading List</span><small>{items.length}</small></button>
+      {sources.map((item) => <button key={item.title} type="button" aria-current={source === item.title ? 'true' : undefined} onClick={() => go(item.title)}><Folder aria-hidden="true" /><span>{item.title}</span><small>{item.count}</small></button>)}
+    </div>
+    <div className="tiger-safari-view">
+      {sidebar && <aside className="tiger-safari-sidebar" aria-label="Bookmarks">
+        <h4>Reading List</h4>
+        <button type="button" aria-current={source === 'all' ? 'true' : undefined} onClick={() => go('all')}><Image src={ICON.safari} alt="" width={14} height={14} /><span>All Saved Links</span><small>{items.length}</small></button>
+        {sources.map((item) => <button key={item.title} type="button" aria-current={source === item.title ? 'true' : undefined} onClick={() => go(item.title)}><Folder aria-hidden="true" /><span>{item.title}</span><small>{item.count}</small></button>)}
+        <h4>Saved Links</h4>
+        {visible.map((item) => <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" /><span>{item.label}</span></a>)}
+      </aside>}
+      <main className="tiger-safari-page">
+        <header className="tiger-safari-page-head">
+          <p className="tiger-safari-kicker">Reading List</p>
+          <h3>{source === 'all' ? 'Saved Links' : `Saved from “${source}”`}</h3>
+          <p>{term ? `${visible.length} of ${scopedTotal} saved link${scopedTotal === 1 ? '' : 's'} matching “${term}”` : `${visible.length} site${visible.length === 1 ? '' : 's'} collected from Notes · opens in a new tab`}</p>
+        </header>
+        {visible.length > 0 ? <ul className="tiger-safari-list">
+          {visible.map((item) => <li key={item.href}>
+            <a href={item.href} target="_blank" rel="noopener noreferrer">
+              <span className="tiger-safari-site-icon" aria-hidden="true"><Globe /></span>
+              <span className="tiger-safari-copy">
+                <span className="tiger-safari-title">{item.label}<ExternalLink aria-hidden="true" /></span>
+                <span className="tiger-safari-host">{readingHost(item.href)}</span>
+                {item.detail && <p className="tiger-safari-detail">{item.detail}</p>}
+                <small className="tiger-safari-from">Saved from {item.from.join(', ')}</small>
+              </span>
+            </a>
+          </li>)}
+        </ul> : <div className="tiger-safari-empty">
+          <Globe aria-hidden="true" />
+          <p>No saved links match “{term}”.</p>
+          <button type="button" className="tiger-tool-button" onClick={() => setQuery('')}>Clear Search</button>
+        </div>}
+      </main>
+    </div>
+    <WindowStatus>{visible.length} of {items.length} saved links{term ? ` matching “${term}”` : ''}</WindowStatus>
+  </div>;
+}
+
 /* ---- Spotlight ---------------------------------------------------------- */
-export type SpotlightTarget = { kind: 'app' | 'project' | 'skill' | 'role' | 'edu'; id: string };
+export type SpotlightTarget = { kind: 'app' | 'project' | 'skill' | 'role' | 'edu' | 'note'; id: string };
 type Hit = { group: string; label: string; detail?: string; text: string; target: SpotlightTarget };
 export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title: string }[]; onPick: (target: SpotlightTarget) => void; onClose: () => void }) {
   const [query, setQuery] = useState('');
@@ -381,6 +576,7 @@ export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title
   const id = useId();
   const index = useMemo<Hit[]>(() => [
     ...apps.map((app) => ({ group: 'Applications', label: app.title, text: app.title, target: { kind: 'app' as const, id: app.id } })),
+    ...notes.map((note) => ({ group: 'Notes', label: note.title, detail: formatNoteDate(note.date), text: noteSearchText(note), target: { kind: 'note' as const, id: note.slug } })),
     ...projects.map((p) => ({ group: 'Projects', label: p.title, detail: p.categoryLabel, text: `${p.title} ${p.description} ${p.tech.join(' ')}`, target: { kind: 'project' as const, id: p.id } })),
     ...skills.map((s) => ({ group: 'Skills', label: s.title, detail: groupLabel[s.category], text: `${s.title} ${s.description}`, target: { kind: 'skill' as const, id: s.title } })),
     ...roles.map((r) => ({ group: 'Experience', label: `${r.title}, ${r.company}`, detail: r.period, text: `${r.title} ${r.company} ${r.work.join(' ')}`, target: { kind: 'role' as const, id: roleId(r) } })),
@@ -390,7 +586,7 @@ export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title
   const score = (hit: Hit) => (hit.label.toLowerCase().startsWith(term) ? 3 : hit.label.toLowerCase().includes(term) ? 2 : hit.text.toLowerCase().includes(term) ? 1 : 0);
   const ranked = term ? index.map((hit) => ({ hit, s: score(hit) })).filter((x) => x.s > 0) : [];
   const top = ranked.reduce<{ hit: Hit; s: number } | null>((best, x) => (!best || x.s > best.s ? x : best), null)?.hit;
-  const groups = ['Applications', 'Projects', 'Skills', 'Experience', 'Education']
+  const groups = ['Applications', 'Notes', 'Projects', 'Skills', 'Experience', 'Education']
     .map((group) => ({ group, hits: ranked.filter((x) => x.hit.group === group && x.hit !== top).sort((a, b) => b.s - a.s).slice(0, 5).map((x) => x.hit) }))
     .filter((g) => g.hits.length);
   const flat = [...(top ? [top] : []), ...groups.flatMap((g) => g.hits)];
@@ -401,7 +597,7 @@ export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title
     <div className="tiger-spotlight-head">
       <span aria-hidden="true">Spotlight</span>
       <input autoFocus role="combobox" aria-label="Search the portfolio" aria-expanded={flat.length > 0} aria-controls={flat.length ? `${id}-list` : undefined} aria-activedescendant={flat.length ? `${id}-${active}` : undefined}
-        value={query} placeholder="Projects, skills, roles…" onChange={(event) => { setQuery(event.target.value); setActive(0); }}
+        value={query} placeholder="Projects, skills, notes…" onChange={(event) => { setQuery(event.target.value); setActive(0); }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive((n) => (n + (event.key === 'ArrowDown' ? 1 : -1) + flat.length) % Math.max(flat.length, 1)); }
           else if (event.key === 'Enter') { event.preventDefault(); pick(flat[active]); }
@@ -412,7 +608,7 @@ export function Spotlight({ apps, onPick, onClose }: { apps: { id: string; title
       {top && <div role="group" aria-label="Top Hit"><span className="tiger-spotlight-group" aria-hidden="true">Top Hit</span>{option(top)}</div>}
       {groups.map((g) => <div key={g.group} role="group" aria-label={g.group}><span className="tiger-spotlight-group" aria-hidden="true">{g.group}</span>{g.hits.map(option)}</div>)}
     </div>}
-    <p className="tiger-spotlight-hint">{!term ? 'Type to search projects, skills, experience and education.' : flat.length ? `${ranked.length} found · ↑↓ to choose, Enter to open` : 'No results.'}</p>
+    <p className="tiger-spotlight-hint">{!term ? 'Type to search projects, skills, experience, education and notes.' : flat.length ? `${ranked.length} found · ↑↓ to choose, Enter to open` : 'No results.'}</p>
   </div>;
 }
 

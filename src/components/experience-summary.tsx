@@ -7,21 +7,21 @@ const highlights = [
     company: 'ETHN Courts',
     period: 'Nov 2026 – Dec 2026',
     summary:
-      'Owned development from client requirements to launch, replacing spreadsheet-based booking management with reservations, staff scheduling, and finance tracking.',
+      'Delivered a live booking and business-management system replacing spreadsheet operations, translating client booking rules, rates, schedules, reservations, and staff workflows into product requirements.',
   },
   {
     role: 'Freelance Software Developer',
     company: 'CKGrounds',
     period: 'Oct 2026 – Nov 2026',
     summary:
-      'Built a court booking system with admin tools, email notifications, and QR-based booking status tracking.',
+      'Built a court booking and management app with email notifications, internal staff tools, and serverless API routes backed by PostgreSQL dashboards.',
   },
   {
     role: 'Full Stack Developer Trainee',
     company: 'Edufied Pte',
     period: 'May 2026 – Oct 2026',
     summary:
-      'Contributed across requirements, development, deployment, and documentation, and helped onboard new interns.',
+      'Developed full-stack features across a multi-repo startup product — frontend UI/UX, backend RESTful APIs, and MongoDB — through QA, demo, production, and intern onboarding.',
   },
 ];
 

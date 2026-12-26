@@ -13,7 +13,6 @@ export const certifications = [
   { name: 'AWS SBG Core Team Member Badge', issuer: 'Amazon Web Services', date: 'July 2026' },
   { name: 'Networking Basics', issuer: 'Cisco', date: 'May 2025' },
   { name: 'iLeap IP Course Certificate', issuer: 'IPOPHL', date: 'May 2024' },
-  { name: 'Introduction to Python', issuer: 'Coursera', date: 'April 2024' },
 ];
 
 export default function Certifications() {

@@ -148,7 +148,7 @@ export const projects: Project[] = [
     categoryLabel: 'Client work',
     featured: true,
     description:
-      'Booking and management system for pickleball courts with email notifications and admin tools for rentals/courts/bookings. QR code scanning to booking status tracker.',
+      'Booking and management system for pickleball courts with email notifications and internal staff tools for rentals, courts, and bookings. Serverless API routes and PostgreSQL dashboards, deployed on Vercel. QR code scanning to booking status tracker.',
     image: image('ckgrounds')?.url,
     hint: image('ckgrounds')?.hint,
     tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Tailwind CSS', 'Vercel'],
@@ -156,7 +156,7 @@ export const projects: Project[] = [
     linkKind: 'demo',
     detail: {
       overview:
-        'CKGrounds Pickleball Booking System: a booking and management system for pickleball courts with email notifications and admin tools for rentals/courts/bookings. QR code scanning to booking status tracker.',
+        'CKGrounds Pickleball Booking System: a court booking and management application with email notifications and internal staff tools for rentals, courts, and bookings. Serverless API routes and PostgreSQL data access power the internal dashboards, deployed on Vercel. QR code scanning feeds the booking status tracker.',
       role: 'Freelance Software Developer — sole developer, Oct 2026–Nov 2026',
       shots: {
         desktop: [
@@ -181,7 +181,7 @@ export const projects: Project[] = [
       lessons: [
         {
           skill: 'Serverless functions',
-          note: 'Next.js serverless functions with PostgreSQL storage, deployed on Vercel.',
+          note: 'Serverless API routes and PostgreSQL data access for internal dashboards, deployed on Vercel.',
         },
         {
           skill: 'QR status tracking',
@@ -318,8 +318,8 @@ export const projects: Project[] = [
     linkKind: 'demo',
     detail: {
       overview:
-        "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. Case tracking and referral workflows are centralised across multiple government agencies, so a case raised in one office is visible and actionable in another instead of being re-filed. Laravel 13 and React are wired together through Inertia.js, with PostgreSQL behind it, Redis for caching and queues, and S3-compatible object storage (Cloudflare R2) for case file attachments. It ships as Docker containers on AWS Lightsail, with 276 automated tests and CI/security checks across its 21 modules.",
-      role: 'Capstone lead developer, team leader and systems analyst, for a team of four. I designed the system architecture and analysed the core business processes, then authored the technical documentation covering architecture, API contracts, deployment and CI/CD.',
+        "The Department of Migrant Workers needed a single entry point for distressed OFW cases that several agencies could work from together. Case tracking and referral workflows are centralised across multiple government agencies, so a case raised in one office is visible and actionable in another instead of being re-filed. Laravel 13 and React are wired together through Inertia.js, with PostgreSQL behind it, Redis for caching and queues, and S3-compatible object storage (Cloudflare R2) for case file attachments. It ships as Docker containers on AWS Lightsail, with 276 automated tests and CI/security checks across its 21 modules; delivery included coordinating the DICT assessment.",
+      role: 'Capstone lead developer, team leader and systems analyst, for a team of four. I designed the system architecture and analysed the core business processes, coordinated the DICT assessment, then authored the technical documentation covering architecture, API contracts, deployment and CI/CD.',
       shots: {
         desktop: [{ src: '/portfolio/owbap/bayanihan.png' }],
         fullPage: [],

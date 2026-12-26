@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, RotateCw, Sun, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Music, Pause, Play, RotateCw, SkipBack, SkipForward, Sun, X } from 'lucide-react';
 import { calc, CALC_START, type CalcKey } from '@/lib/calculator';
+import { cebuClock } from '@/lib/clock';
 
 /* Tiger-style widgets that float on the desktop, below windows, like the Stickies. */
 export const WIDGETS = [
   { id: 'calendar', label: 'Calendar', x: 0.56, y: 0.06 },
+  { id: 'clock', label: 'World Clock', x: 0.77, y: 0.06 },
   { id: 'calculator', label: 'Calculator', x: 0.79, y: 0.47 },
   { id: 'weather', label: 'Weather', x: 0.56, y: 0.74 },
+  { id: 'music', label: 'On Repeat', x: 0.56, y: 0.39 },
 ] as const;
 export type WidgetId = (typeof WIDGETS)[number]['id'];
 export type PlacedWidget = { id: WidgetId; x: number; y: number }; // x/y are fractions of the screen so layouts survive resizes
@@ -52,7 +55,7 @@ function Widget({ placed, bounds, front, onFront, onClose, onMove }: {
       x.set(0); y.set(0);
     }}>
     <button className="tiger-widget-close" aria-label={`Close ${label} widget`} onPointerDown={(e) => e.stopPropagation()} onClick={onClose}><X aria-hidden="true" /></button>
-    {placed.id === 'calculator' ? <Calculator /> : placed.id === 'calendar' ? <CalendarWidget /> : <Weather />}
+    {placed.id === 'calculator' ? <Calculator /> : placed.id === 'calendar' ? <CalendarWidget /> : placed.id === 'weather' ? <Weather /> : placed.id === 'clock' ? <WorldClockWidget /> : <MusicWidget />}
   </motion.section>;
 }
 const CALC_KEYS: CalcKey[] = ['mc', 'm+', 'm-', 'mr', 'C', '÷', '×', '−', '7', '8', '9', '+', '4', '5', '6', '1', '2', '3', '=', '0', '.'];
@@ -152,5 +155,63 @@ function Weather() {
       onPointerDown={(e) => e.stopPropagation()} onClick={() => setFahrenheit((f) => !f)}>{t(reading.temp)}</button>
     {/* Open-Meteo data is CC BY 4.0 and needs a visible credit. */}
     <a className="tiger-weather-credit" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" onPointerDown={(e) => e.stopPropagation()}>Weather data by Open-Meteo</a>
+  </div>;
+}
+
+/* ---- World Clock -------------------------------------------------------- */
+function WorldClockWidget() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  if (!now) return <div className="tiger-clock" />;
+  const clock = cebuClock(now);
+  const seconds = clock.second;
+  const minutes = clock.minute + seconds / 60;
+  const hours = (clock.hour % 12) + minutes / 60;
+  const time = clock.time;
+  const date = clock.date;
+  return <div className="tiger-clock">
+    <div className="tiger-clock-dial" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="47" className="tiger-clock-face" />
+        {Array.from({ length: 12 }, (_, i) => <line key={i} x1="50" y1="6" x2="50" y2={i % 3 === 0 ? 14 : 10} className="tiger-clock-tick" transform={`rotate(${i * 30} 50 50)`} />)}
+        <line x1="50" y1="50" x2="50" y2="27" className="tiger-clock-hand is-hour" transform={`rotate(${hours * 30} 50 50)`} />
+        <line x1="50" y1="50" x2="50" y2="17" className="tiger-clock-hand is-minute" transform={`rotate(${minutes * 6} 50 50)`} />
+        <line x1="50" y1="55" x2="50" y2="14" className="tiger-clock-hand is-second" transform={`rotate(${seconds * 6} 50 50)`} />
+        <circle cx="50" cy="50" r="3.5" className="tiger-clock-pin" />
+      </svg>
+    </div>
+    <div className="tiger-clock-info">
+      <strong>Cebu</strong>
+      <span className="tiger-clock-time">{time}</span>
+      <small>{date}</small>
+    </div>
+  </div>;
+}
+
+/* ---- On Repeat (music) -------------------------------------------------- */
+const TRACKS = [
+  { title: 'Let It Happen', artist: 'Tame Impala' },
+  { title: 'Hinahanap-Hanap Kita', artist: 'Rivermaya' },
+  { title: 'Ang Huling El Bimbo', artist: 'Eraserheads' },
+  { title: 'Best Part', artist: 'Daniel Caesar & H.E.R.' },
+  { title: 'Show Me How', artist: 'Men I Trust' },
+];
+function MusicWidget() {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const track = TRACKS[index];
+  const step = (delta: number) => setIndex((i) => (i + delta + TRACKS.length) % TRACKS.length);
+  return <div className="tiger-music">
+    <div className="tiger-music-art" aria-hidden="true"><Music /></div>
+    <div className="tiger-music-info">
+      <small>On Repeat</small>
+      <strong>{track.title}</strong>
+      <span>{track.artist}</span>
+    </div>
+    <div className="tiger-music-controls" onPointerDown={(e) => e.stopPropagation()}>
+      <button aria-label="Previous track" onClick={() => step(-1)}><SkipBack aria-hidden="true" /></button>
+      <button aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
+      <button aria-label="Next track" onClick={() => step(1)}><SkipForward aria-hidden="true" /></button>
+    </div>
   </div>;
 }

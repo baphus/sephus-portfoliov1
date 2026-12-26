@@ -20,6 +20,7 @@ import {
 
 const routes = [
   { href: '/', label: 'Home' },
+  { href: '/notes', label: 'Notes' },
   { href: '/portfolio', label: 'Projects' },
   { href: '/about', label: 'Experience' },
   { href: '/skills', label: 'Skills' },

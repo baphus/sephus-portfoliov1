@@ -29,7 +29,7 @@ export const education = [
   {
     institution: 'Toledo City Science High School',
     degree: 'High School Diploma, With Honors',
-    period: '2017 – 2023',
+    period: 'Aug 2017 – May 2023',
     location: 'Toledo City, Cebu',
     status: 'Completed',
     description:
@@ -37,7 +37,7 @@ export const education = [
     facts: [
       { label: 'Standing', value: 'With Honors, rank 12' },
       { label: 'Division Science Fair 2019', value: '1st place' },
-      { label: 'Regional Sumo Bot', value: 'Multiple placements' },
+      { label: 'Regional Sumo Bot & Line Tracing', value: '2nd, 4th, and 6th place' },
     ],
     logo: logo('tcshs'),
   },

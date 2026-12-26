@@ -30,7 +30,7 @@ export const communityRoles = [
   {
     role: 'Core Technical Officer',
     period: 'Jul 2026 – Present',
-    organization: 'AWS Student Builder Group — Cebu Technological University',
+    organization: 'AWS Student Builder Group — CTU Main Campus',
     description:
       'Volunteer chapter officer helping run a campus community where students learn, experiment, and build with cloud technology together — supporting member projects and hands-on learning. On November 28, 2026 I hosted “Better Specs, More Focused Prompts with Kiro”, guiding participants through AI-agent workflows and web-app development.',
     image: '/about/aws-sbg-ctu.jpg',
@@ -41,16 +41,16 @@ export const communityRoles = [
     period: 'Oct 2026 – Present',
     organization: 'Google Developer Groups — CTU Main',
     description:
-      'Volunteer technical lead for the group’s web presence and community systems, including the official chapter website — built and maintained with contributions from the technical team. I also guide hackathon teams through development and troubleshooting.',
+      'Volunteer technical lead: I lead technology projects and programs, oversee the organization’s websites and systems — including the official chapter website, built and maintained with contributions from the technical team — and guide hackathon teams through development and troubleshooting.',
     image: '/about/gdg-ctu.jpg',
     imageAlt: 'Google Developer Groups CTU Main artwork',
   },
   {
-    role: 'Usher & Website Maintainer',
+    role: 'Web Developer & Volunteer',
     period: 'Sep 2026',
     organization: 'AWS Community Day Cebu 2026 — University of the Philippines Cebu',
     description:
-      'Supported attendee guidance and crowd control, and maintained the official event website: content, responsiveness, and updates from organizer feedback.',
+      'Developed and maintained the official event website, shipping content, responsiveness, and layout updates driven by organizer feedback; supported attendee guidance and crowd control.',
     image: undefined as string | undefined,
     imageAlt: '',
   },
