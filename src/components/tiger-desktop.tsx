@@ -76,7 +76,7 @@ function readPrefs(): StoredPrefs {
 
 export default function TigerDesktop() {
   const [mounted, setMounted] = useState(false);
-  const [boot, setBoot] = useState<'boot' | 'welcome' | null>('boot'); // startup screen, then the welcome panel, once per session
+  const [boot, setBoot] = useState<'boot' | null>('boot'); // startup screen, once per session
   const [now, setNow] = useState<Date | null>(null);
   const [wins, setWins] = useState<WinId[]>(['about']); // stacking order, topmost last
   const [minimized, setMinimized] = useState<WinId[]>([]);
@@ -120,9 +120,9 @@ export default function TigerDesktop() {
   }, []);
   useEffect(() => {
     if (!boot) return;
-    const timer = window.setTimeout(() => (boot === 'boot' && animationsEnabled ? setBoot('welcome') : finishBoot()), boot === 'boot' ? 1100 : 1600);
+    const timer = window.setTimeout(finishBoot, 1100);
     return () => window.clearTimeout(timer);
-  }, [boot, animationsEnabled]);
+  }, [boot]);
   function finishBoot() { setBoot(null); sessionStorage.setItem('sephus-booted', 'true'); }
   useEffect(() => { if (mounted) localStorage.setItem('sephus-desktop-prefs', JSON.stringify(stored)); }, [mounted, stored]);
   useEffect(() => { if (mounted) localStorage.setItem('sephus-stickies-closed', JSON.stringify(closedNotes)); }, [mounted, closedNotes]);
@@ -406,15 +406,6 @@ export default function TigerDesktop() {
         <strong>Josephus Portfolio</strong>
         <span className="tiger-boot-bar"><motion.span initial={{ width: '6%' }} animate={{ width: '100%' }} transition={{ duration: 0.95, ease: 'easeInOut' }} /></span>
         <p>Starting up…</p>
-      </motion.div>}
-      {boot === 'welcome' && <motion.div key="welcome" className="tiger-welcome" onPointerDown={finishBoot} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-        <motion.div className="tiger-welcome-panel" role="status" initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>
-          <Image src="/logo.svg" alt="" width={64} height={64} />
-          <h1>Welcome to Josephus&apos;s Portfolio</h1>
-          <p>Full-Stack Software Engineer · Cebu</p>
-          <span className="tiger-boot-bar"><motion.span initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 1.4, ease: 'easeInOut' }} /></span>
-          <small>Click or press Enter to skip</small>
-        </motion.div>
       </motion.div>}
     </AnimatePresence>
   </section>;
