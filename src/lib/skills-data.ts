@@ -355,6 +355,11 @@ export const skills: Skill[] = [
     description: 'AI coding agent I build with.',
   },
   {
+    title: 'T3 Code',
+    category: 'ai',
+    description: 'AI coding agent I build with.',
+  },
+  {
     title: 'DeepSeek',
     category: 'ai',
     description: 'AI model I use for coding and reasoning tasks.',
